@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Artist exchange</title>
+<meta name="description" content="A pretend stock market where you trade shares in music artists with £10,000 of fake cash. Prices start from real Spotify monthly listener counts.">
+<meta name="theme-color" content="#1f3cff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Artist exchange">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Archivo;font-style:normal;font-weight:500 900;font-stretch:100% 125%;font-display:swap;src:url(fonts/archivo-latin.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0f14);--ink:light-dark(#0d0f14,#f2f3f6);--mute:light-dark(#5b6170,#9aa1b2);--line:light-dark(#e6e8ee,#232733);--card:light-dark(#f5f6f9,#161a22);--blue:#1f3cff;--blueink:#ffffff;--acc:#ffd400;--up:light-dark(#0a8a4a,#2fd27f);--dn:light-dark(#d12a2a,#ff6464)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.wrap{max-width:1000px;margin:0 auto;padding-inline:max(16px,4vw,env(safe-area-inset-left),env(safe-area-inset-right))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--blue);color:var(--blueink);padding-block:calc(18px + env(safe-area-inset-top)) 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:0;font-weight:900;font-stretch:115%;letter-spacing:-.01em}
+.clock{display:flex;gap:8px;align-items:center}
+.pill{background:rgba(255,255,255,.14);border:0;border-radius:99px;padding:10px 14px;min-height:44px;color:#fff;font-weight:700}
+.pill.y{background:var(--acc);color:#111}
+.worth{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:end}
+.big{font-size:clamp(34px,8vw,56px);font-weight:900;font-stretch:110%;line-height:1}
+@media (max-width:560px){.worth{grid-template-columns:minmax(0,1fr);gap:10px}}
+.lab{font-size:14px;opacity:.8}
+.mini{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-size:15px}
+.mini b{font-weight:800}
+#gchg.up{color:#b9ffd6}#gchg.dn{color:#ffd0d0}
+#idx{width:100%;height:120px;display:block;margin-top:14px}
+.tape{overflow:hidden;white-space:nowrap;border-top:1px solid rgba(255,255,255,.2);margin-top:10px;font-size:14px;padding-block:8px}
+.tape span{display:inline-block;animation:tape 60s linear infinite;padding-left:100%;will-change:transform;font-variant-numeric:tabular-nums}
+.tape i{font-style:normal;margin-right:22px}
+@keyframes tape{to{transform:translateX(-100%)}}
+</style>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <h1>Artist exchange</h1>
+   <div class="clock"><span class="pill" id="day">Day 1</span><button class="pill y" id="pause" type="button">Pause</button></div>
+  </div>
+  <div class="worth">
+   <div><div class="lab">Net worth</div><div class="big" id="worth">£10,000.00</div><div id="gchg" class="mini"></div></div>
+   <div><div class="mini"><span>Cash <b id="cash">£10,000</b></span><span>Shares <b id="inv">£0</b></span></div><div class="lab" style="margin-top:6px">Exchange index, last <span id="idxn">30</span> days</div></div>
+  </div>
+  <svg id="idx" aria-label="Exchange index chart"></svg>
+  <div class="tape" aria-hidden="true"><span id="tape"></span></div>
+ </div>
+</header>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;padding-block:8px;align-items:center;flex-wrap:wrap}
+.tab{border:0;background:none;padding:10px 14px;min-height:44px;border-radius:99px;font-weight:700;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
+#q{margin-left:auto;flex:1 1 160px;max-width:260px;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;font-size:16px}
+.sorts{display:flex;gap:6px;flex-wrap:wrap;padding-block:12px}
+.sorts button{border:1px solid var(--line);background:none;border-radius:99px;padding:8px 12px;min-height:40px;font-size:14px;color:var(--mute)}
+.sorts button.on{border-color:var(--ink);color:var(--ink);font-weight:700}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 84px 92px;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left}
+.row:hover{background:var(--card)}
+.tk{font-weight:800;font-stretch:110%}
+.nm{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.px{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.ch{display:block;font-size:14px;font-weight:700}
+.sp{width:84px;height:34px}
+.own{font-size:12px;background:var(--acc);color:#111;border-radius:4px;padding:1px 5px;margin-left:6px;font-weight:700}
+.empty{color:var(--mute);padding:28px 0}
+.news{padding:14px 0;border-bottom:1px solid var(--line)}
+.news small{color:var(--mute)}
+.news b{font-weight:800}
+.ptot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-block:16px}
+.ptot div{background:var(--card);border-radius:12px;padding:12px}
+.ptot b{display:block;font-size:22px;font-weight:900}
+footer{color:var(--mute);font-size:14px;padding-block:28px calc(48px + env(safe-area-inset-bottom))}
+footer .row2{display:flex;gap:8px;flex-wrap:wrap}
+footer button{border:1px solid var(--line);background:none;border-radius:99px;padding:8px 14px;min-height:44px;color:var(--ink)}
+</style>
+<nav><div class="wrap">
+ <button class="tab" role="tab" aria-selected="true" data-v="market" type="button">Market</button>
+ <button class="tab" role="tab" aria-selected="false" data-v="port" type="button">Portfolio</button>
+ <button class="tab" role="tab" aria-selected="false" data-v="news" type="button">News</button>
+ <input id="q" type="search" placeholder="Search artists" aria-label="Search artists">
+</div></nav>
+
+<main class="wrap">
+ <section id="v-market">
+  <div class="sorts" id="sorts">
+   <button type="button" data-s="mov" class="on">Biggest movers</button>
+   <button type="button" data-s="px">Price</button>
+   <button type="button" data-s="lis">Listeners</button>
+   <button type="button" data-s="az">A–Z</button>
+  </div>
+  <div id="list"></div>
+ </section>
+ <section id="v-port" hidden>
+  <div class="ptot"><div>Invested<b id="pin">£0</b></div><div>Value<b id="pval">£0</b></div><div>Profit<b id="ppl">£0</b></div></div>
+  <div id="plist"></div>
+ </section>
+ <section id="v-news" hidden>
+  <p class="nm" style="white-space:normal;margin-top:16px">Headlines are made up by the game to move prices. None of them are real news.</p>
+  <div id="nlist"></div>
+ </section>
+</main>
+
+<footer class="wrap">
+ <p>Starting prices come from real Spotify monthly listener counts, checked 12–13 December 2026 on Spotify artist pages, kworb.net and Chartmetric. Price ≈ √listeners ÷ 20, so bigger artists cost more but move less. Each artist's drift comes from their recent real listener trend. Everything after day 1, and the 30 days of history before it, is simulated. Aluté isn't listed because no Spotify numbers could be found.</p>
+ <p>Your game saves on this device only. It works offline once it has loaded.</p>
+ <div class="row2"><button type="button" id="install" hidden>Install app</button><button type="button" id="reset">Start a new game</button></div>
+</footer>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet[hidden]{display:none}
+.panel{background:var(--bg);width:100%;max-width:640px;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:18px max(16px,4vw) calc(28px + env(safe-area-inset-bottom))}
+.ph{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.ph h2{margin:0;font-size:clamp(28px,6vw,40px);line-height:1.05;font-weight:900;font-stretch:110%}
+.x{border:0;background:var(--card);border-radius:99px;width:44px;height:44px;font-size:22px;flex:none}
+.pbig{font-size:34px;font-weight:900;margin-top:6px;font-variant-numeric:tabular-nums}
+.rng{display:flex;gap:6px;margin-top:6px}
+.rng button{border:1px solid var(--line);background:none;border-radius:99px;padding:6px 12px;min-height:40px;font-size:14px}
+.rng button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#dch{width:100%;height:180px;display:block;margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.stats div{background:var(--card);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mute)}
+.stats b{display:block;color:var(--ink);font-size:18px}
+.trade{margin-top:16px;display:grid;gap:10px}
+.qty{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 64px;gap:8px}
+.qty button{border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;font-weight:800}
+.qty input{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-align:center;font-size:18px;font-weight:800}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.buy,.sell{border:0;border-radius:12px;min-height:52px;font-weight:900;font-size:18px}
+.buy{background:var(--blue);color:#fff}.sell{background:var(--ink);color:var(--bg)}
+.buy:disabled,.sell:disabled{opacity:.35;cursor:not-allowed}
+#msg{min-height:22px;font-size:14px;color:var(--mute)}
+.conf{background:var(--card);border-radius:12px;padding:14px;margin-top:12px}
+.conf button{margin-right:8px;margin-top:8px}
+</style>
+<div class="sheet" id="sheet" hidden>
+ <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sname">
+  <div class="ph"><div><div class="nm" id="stk"></div><h2 id="sname"></h2></div><button class="x" id="close" type="button" aria-label="Close">×</button></div>
+  <div class="pbig" id="sprice"></div><div id="schg" class="ch"></div>
+  <div class="rng" id="rng"><button type="button" data-r="t" class="on">Today</button><button type="button" data-r="d">All days</button></div>
+  <svg id="dch" aria-label="Price chart"></svg>
+  <div class="stats" id="sstats"></div>
+  <div class="trade">
+   <div class="qty"><button type="button" id="minus" aria-label="Fewer shares">−</button><input id="qn" type="number" inputmode="numeric" min="1" value="1" aria-label="Number of shares"><button type="button" id="plus" aria-label="More shares">+</button><button type="button" id="max">Max</button></div>
+   <div id="cost" class="nm"></div>
+   <div class="acts"><button class="buy" id="buy" type="button">Buy</button><button class="sell" id="sell" type="button">Sell</button></div>
+   <div id="msg" role="status"></div>
+  </div>
+ </div>
+</div>
+
+<div class="sheet" id="rsheet" hidden>
+ <div class="panel" role="dialog" aria-modal="true" aria-labelledby="rt">
+  <h2 id="rt" style="margin:0 0 8px">Start a new game?</h2>
+  <p>You'll lose your portfolio and go back to £10,000 cash. Prices restart from the real listener numbers.</p>
+  <div class="acts"><button class="sell" id="rno" type="button">Keep playing</button><button class="buy" id="ryes" type="button">Start again</button></div>
+ </div>
+</div>
+
+<script>
+{
+// t ticker, n name, L Spotify monthly listeners, F Spotify followers (0 = not found), pk peak listeners (0 = unknown), tr trend -1..1 from recent real movement
+const A=[
+['DRKE','Drake',96083061,0,100057064,.3],
+['YE','Kanye West',72267621,0,78581428,-.3],
+['TRAV','Travis Scott',68461124,0,75557671,.3],
+['FRNK','Frank Ocean',39131298,0,40820285,.1],
+['TYLR','Tyler, The Creator',38421710,0,52930766,.3],
+['LACY','Steve Lacy',37347518,0,39703042,.1],
+['SKEP','Skepta',17051969,0,17667219,-.4],
+['MINK','fakemink',8391832,0,9219648,.4],
+['DIJN','Dijon',4355940,0,9990205,-.1],
+['BLNT','Dean Blunt',3401553,0,3402980,.2],
+['PZ','Pz’',2482281,154000,0,.5],
+['FIMI','Fimiguerrero',2172452,205400,4000000,-.1],
+['MKGE','Mk.gee',1603574,575900,2300000,-.2],
+['TEZZ','Tezzus',1299762,111273,0,.5],
+['DMND','diamond*',853801,96500,0,.3],
+['HLLS','H.LLS',847705,0,0,0],
+['JIML','Jim Legxacy',824959,115940,1000000,-.1],
+['MESA','Junior Mesa',696837,0,0,0],
+['NIPA','Nippa',500592,52800,0,.1],
+['SINR','SINN6R',491377,63400,600000,0],
+['LOUK','Loukeman',249653,37092,0,.2],
+['HAWS','Hawsa',209467,0,0,0],
+['ZUKO','Zukovstheworld',198125,0,0,.2],
+['SAMB','Samba Jean-Baptiste',193520,29400,0,.2],
+['EMAN','Young Eman',91900,20700,0,-.1],
+['KWES','kwes e',89893,25800,0,0],
+['SVN4','svn4vr',65358,24000,0,.3],
+['KIRA','BABYKIRA',47000,0,0,0]
+].map(([t,n,L,F,pk,tr])=>({t,n,L,F,pk,tr,base:Math.sqrt(L)/20,vol:.0035*Math.pow(1e8/L,.25)}));
+const BY=Object.fromEntries(A.map(a=>[a.t,a]));
+const KEY='artist-exchange-v1',TPD=30,MS=2000;
+const $=id=>document.getElementById(id);
+const gbp=v=>'£'+v.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+const gbp0=v=>'£'+Math.round(v).toLocaleString('en-GB');
+const cmp=v=>v>=1e6?(v/1e6).toFixed(v>=1e7?1:2)+'M':v>=1e3?(v/1e3).toFixed(1)+'K':String(v);
+const pct=v=>(v>=0?'+':'')+(v*100).toFixed(2)+'%';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+
+let S,paused=false,view='market',sort='mov',sel=null,rng='t';
+
+function fresh(){
+ const s={day:31,tick:0,cash:10000,start:10000,hold:{},p:{},f:{},open:{},days:{},ticks:{},news:[],idx:[]};
+ for(const a of A){
+  // simulate 30 days of history ending at the real starting price
+  let p=a.base,h=[p];
+  for(let d=0;d<30;d++){p=p/Math.exp((a.tr*.004)+a.vol*Math.sqrt(TPD)*.6*gauss());h.unshift(p)}
+  const k=a.base/h[h.length-1];h=h.map(x=>x*k);h[h.length-1]=a.base;
+  // rescale so the first day lines up with a sensible open
+  s.days[a.t]=h.slice(0,30).map(r4);s.p[a.t]=a.base;s.f[a.t]=a.base;s.open[a.t]=h[29];s.ticks[a.t]=[a.base];
+ }
+ for(let d=0;d<30;d++)s.idx.push(r4(1000*A.reduce((m,a)=>m+s.days[a.t][d]/a.base,0)/A.length));
+ s.news.push({d:31,t:'',h:'The artist exchange opens. Starting prices are set from real Spotify monthly listeners.',e:0});
+ return s;
+}
+function load(){
+ try{const r=localStorage.getItem(KEY);if(r){const s=JSON.parse(r);if(s&&s.p&&A.every(a=>s.p[a.t]))return s}}catch(e){}
+ return fresh();
+}
+// Saving: history is stored to 4 decimal places (half the size), routine saves wait for the
+// browser to be idle, and trades, day ends and leaving the page save straight away.
+const r4=v=>Math.round(v*1e4)/1e4;
+const idle=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:2000}):f=>setTimeout(f,0);
+const unidle=window.cancelIdleCallback||clearTimeout;
+let saveQ=0;
+function save(){if(saveQ){unidle(saveQ);saveQ=0}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function saveSoon(){if(!saveQ)saveQ=idle(()=>{saveQ=0;save()})}
+
+const GOOD=['{n} announces a surprise album for Friday','{n} lands a feature on a chart-topping single','A {n} track is blowing up on TikTok','{n} sells out a London show in minutes','{n} gets added to a big editorial playlist','{n} drops a video fans keep rewatching','{n} adds more tour dates after demand','{n} teases a collab with a huge name'];
+const BAD=['{n} pushes the album back again','A {n} snippet leaks early and fans are split','{n} goes quiet on socials for weeks','{n}’s new single debuts lower than expected','{n} postpones some tour dates','{n} drops off a big playlist','Fans say {n}’s new era is a miss'];
+
+function event(){
+ const a=A[Math.floor(Math.random()*A.length)];
+ const good=Math.random()<.5+a.tr*.15;
+ const size=(.05+Math.random()*.12)*Math.min(3,Math.pow(1e7/a.L,.2)+.4);
+ const e=good?size:-size*.8;
+ S.f[a.t]*=1+e;S.p[a.t]*=1+e*.45;
+ const list=good?GOOD:BAD;
+ S.news.unshift({d:S.day,t:a.t,h:list[Math.floor(Math.random()*list.length)].replace('{n}',a.n),e});
+ S.news=S.news.slice(0,60);
+}
+
+function step(){
+ for(const a of A){
+  const t=a.t;
+  S.f[t]*=Math.exp(a.tr*.004/TPD+.0004*gauss());
+  let p=S.p[t];
+  p+= .03*(S.f[t]-p)+a.vol*p*gauss();
+  S.p[t]=Math.max(.05,p);
+  const tk=S.ticks[t];tk.push(S.p[t]);if(tk.length>TPD+1)tk.shift();
+ }
+ if(Math.random()<1/12)event();
+ S.tick++;
+ if(S.tick>=TPD){
+  S.tick=0;S.day++;
+  for(const a of A){const d=S.days[a.t];d.push(r4(S.p[a.t]));if(d.length>120)d.shift();S.open[a.t]=S.p[a.t];S.ticks[a.t]=[S.p[a.t]]}
+  S.idx.push(r4(index()));if(S.idx.length>120)S.idx.shift();
+ }
+}
+const index=()=>1000*A.reduce((m,a)=>m+S.p[a.t]/a.base,0)/A.length;
+const chg=t=>S.p[t]/S.open[t]-1;
+const held=()=>Object.entries(S.hold).filter(([,h])=>h.q>0);
+const invVal=()=>held().reduce((m,[t,h])=>m+h.q*S.p[t],0);
+
+// Rendering: each piece of the page is built once, then every tick only the
+// text, classes and chart points that actually changed are written.
+const SVGNS='http://www.w3.org/2000/svg';
+const SZ=new WeakMap(); // chart sizes, kept up to date by a ResizeObserver so charts never force a layout read
+const txt=(el,v)=>{if(el._t!==v){el._t=v;el.textContent=v}};
+const cls=(el,v)=>{if(el._c!==v){el._c=v;el.className=v}};
+const att=(el,k,v)=>{const m='_a'+k;if(el[m]!==v){el[m]=v;el.setAttribute(k,v)}};
+const sty=(el,k,v)=>{const m='_s'+k;if(el[m]!==v){el[m]=v;el.style[k]=v}};
+const upc=c=>c>=0?'var(--up)':'var(--dn)';
+
+function pts(arr,w,h,pad,top){
+ let lo=arr[0],hi=arr[0];for(const v of arr){if(v<lo)lo=v;if(v>hi)hi=v}
+ const r=hi-lo||1,n=arr.length-1;let s='';
+ for(let i=0;i<=n;i++)s+=(i/n*w).toFixed(1)+','+(h-pad-(arr[i]-lo)/r*(h-top)).toFixed(1)+' ';
+ return s.trimEnd();
+}
+function bigchart(svg,arr,col,fill){
+ let z=SZ.get(svg);
+ if(!z||!z.w)z={w:svg.clientWidth||300,h:svg.clientHeight||120};
+ const w=Math.round(z.w),h=Math.round(z.h)||120;
+ if(!svg._pl){
+  svg._pg=document.createElementNS(SVGNS,'polygon');
+  svg._pl=document.createElementNS(SVGNS,'polyline');
+  svg._pl.setAttribute('fill','none');svg._pl.setAttribute('stroke-width','2.5');svg._pl.setAttribute('stroke-linejoin','round');
+  svg.replaceChildren(svg._pg,svg._pl);
+ }
+ att(svg,'viewBox',`0 0 ${w} ${h}`);
+ const line=arr.length<2?'':pts(arr,w,h,6,24);
+ att(svg._pl,'points',line);att(svg._pg,'points',line&&`0,${h} ${line} ${w},${h}`);
+ sty(svg._pl,'stroke',col);sty(svg._pg,'fill',fill);
+}
+
+function renderTop(){
+ const inv=invVal(),w=S.cash+inv,g=w/S.start-1;
+ txt($('day'),'Day '+(S.day-30)+' · '+Math.round(S.tick/TPD*100)+'%');
+ txt($('worth'),gbp(w));
+ txt($('cash'),gbp0(S.cash));txt($('inv'),gbp0(inv));
+ const gc=$('gchg');cls(gc,'mini '+(g>=0?'up':'dn'));txt(gc,(g>=0?'Up ':'Down ')+gbp0(Math.abs(w-S.start))+' ('+pct(g)+') since you started');
+ const ix=S.idx.slice(-30);ix.push(index());
+ txt($('idxn'),String(ix.length-1));
+ bigchart($('idx'),ix,'#ffffff','rgba(255,255,255,.12)');
+}
+
+const TP={};
+function tape(){
+ const box=$('tape');
+ if(!box.firstChild)for(const a of A){
+  const i=document.createElement('i'),s=document.createTextNode(''),b=document.createElement('b');
+  i.append(s,b);box.append(i);TP[a.t]={s,b};
+ }
+ for(const a of A){
+  const c=chg(a.t),r=TP[a.t],v=a.t+' '+gbp(S.p[a.t])+' ';
+  if(r.s.data!==v)r.s.data=v;
+  txt(r.b,(c>=0?'▲':'▼')+' '+(Math.abs(c)*100).toFixed(1)+'%');
+ }
+}
+
+// One reusable row element per artist, in each list.
+function mkRow(t){
+ const el=document.createElement('button');el.type='button';el.className='row';el.dataset.t=t;
+ el.innerHTML=`<div><div class="tk">${t}<span class="own" hidden></span></div><div class="nm"></div></div><svg class="sp" viewBox="0 0 84 34" aria-hidden="true"><polyline fill="none" stroke-width="2" stroke-linejoin="round"/></svg><div class="px"><span class="pv"></span><span class="ch"></span></div>`;
+ const q=s=>el.querySelector(s);
+ return {el,own:q('.own'),nm:q('.nm'),pl:q('polyline'),pv:q('.pv'),ch:q('.ch')};
+}
+function updRow(r,t,own,nm,pv,ch,up){
+ if(own!==null){txt(r.own,own);if(r.own.hidden!==!own)r.own.hidden=!own}
+ txt(r.nm,nm);txt(r.pv,pv);txt(r.ch,ch);cls(r.ch,'ch '+(up?'up':'dn'));
+ att(r.pl,'points',S.ticks[t].length<2?'':pts(S.ticks[t],84,34,2,4));
+ sty(r.pl,'stroke',upc(chg(t)));
+}
+// Put elements in order, touching the DOM only when the order really changed.
+function place(box,els){
+ const cur=box.children;let same=cur.length===els.length;
+ for(let i=0;same&&i<els.length;i++)if(cur[i]!==els[i])same=false;
+ if(same)return;
+ const f=document.activeElement,had=box.contains(f);
+ box.replaceChildren(...els);
+ if(had&&f!==document.activeElement&&box.contains(f))f.focus({preventScroll:true});
+}
+const emptyP=s=>{const p=document.createElement('p');p.className='empty';p.textContent=s;return p};
+const NOLIST=emptyP('No artist matches that search.');
+const NOPORT=emptyP('You don’t own any shares yet. Tap an artist in Market to buy some.');
+
+const MR={};
+function renderList(){
+ const q=$('q').value.trim().toLowerCase();
+ let L=A.filter(a=>!q||a.n.toLowerCase().includes(q)||a.t.toLowerCase().includes(q));
+ const f={mov:(a,b)=>Math.abs(chg(b.t))-Math.abs(chg(a.t)),px:(a,b)=>S.p[b.t]-S.p[a.t],lis:(a,b)=>b.L-a.L,az:(a,b)=>a.n.localeCompare(b.n)}[sort];
+ L.sort(f);
+ if(!L.length)return place($('list'),[NOLIST]);
+ for(const a of L){
+  const r=MR[a.t]||(MR[a.t]=mkRow(a.t)),h=S.hold[a.t],c=chg(a.t);
+  updRow(r,a.t,h&&h.q>0?h.q+' owned':'',a.n+' · '+cmp(a.L)+' listeners',gbp(S.p[a.t]),pct(c),c>=0);
+ }
+ place($('list'),L.map(a=>MR[a.t].el));
+}
+
+const PR={};
+function renderPort(){
+ const H=held();
+ const cost=H.reduce((m,[,h])=>m+h.cost,0),val=invVal(),pl=val-cost;
+ txt($('pin'),gbp0(cost));txt($('pval'),gbp0(val));
+ const pe=$('ppl');txt(pe,(pl>=0?'+':'−')+gbp0(Math.abs(pl)));cls(pe,pl>=0?'up':'dn');
+ if(!H.length)return place($('plist'),[NOPORT]);
+ H.sort((a,b)=>b[1].q*S.p[b[0]]-a[1].q*S.p[a[0]]);
+ for(const [t,h] of H){
+  const r=PR[t]||(PR[t]=mkRow(t)),v=h.q*S.p[t],ret=v/h.cost-1;
+  updRow(r,t,null,`${h.q} shares · avg ${gbp(h.cost/h.q)}`,gbp0(v),pct(ret),ret>=0);
+ }
+ place($('plist'),H.map(([t])=>PR[t].el));
+}
+
+let lastNews;
+function renderNews(){
+ if(S.news[0]===lastNews)return; // only redraw when a headline was added
+ lastNews=S.news[0];
+ $('nlist').innerHTML=S.news.map(n=>`<div class="news"><small>Day ${n.d-30}${n.t?' · '+n.t:''}</small><div><b>${esc(n.h)}</b>${n.e?` <span class="${n.e>0?'up':'dn'}">${n.e>0?'▲':'▼'}</span>`:''}</div></div>`).join('');
+}
+
+function renderSheet(){
+ if(!sel)return;
+ const a=BY[sel],c=chg(sel),h=S.hold[sel]||{q:0,cost:0};
+ txt($('stk'),a.t);txt($('sname'),a.n);
+ txt($('sprice'),gbp(S.p[sel]));
+ const sc=$('schg');cls(sc,'ch '+(c>=0?'up':'dn'));txt(sc,pct(c)+' today');
+ const arr=rng==='t'?S.ticks[sel]:S.days[sel].concat(S.p[sel]);
+ const col=upc(c);
+ bigchart($('dch'),arr,col,`color-mix(in srgb,${col} 14%,transparent)`);
+ const st=[['Monthly listeners (real)',cmp(a.L)],['Spotify followers',a.F?cmp(a.F):'Not found'],['Peak listeners',a.pk?cmp(a.pk):'Unknown'],['Real trend',a.tr>.25?'Rising':a.tr>0?'Slightly up':a.tr<-.25?'Falling':a.tr<0?'Slightly down':'Flat'],['Starting price',gbp(a.base)],['You own',h.q?`${h.q} · ${gbp0(h.q*S.p[sel])}`:'None']];
+ const html=st.map(([k,v])=>`<div>${k}<b>${esc(v)}</b></div>`).join('');
+ const box=$('sstats');if(box._h!==html){box._h=html;box.innerHTML=html}
+ cost();
+}
+function qn(){return Math.max(1,Math.floor(+$('qn').value||1))}
+function cost(){
+ if(!sel)return;
+ const n=qn(),c=n*S.p[sel],h=S.hold[sel];
+ txt($('cost'),`${n} × ${gbp(S.p[sel])} = ${gbp(c)} · cash ${gbp(S.cash)}`);
+ const nb=c>S.cash,ns=!h||h.q<n;
+ if($('buy').disabled!==nb)$('buy').disabled=nb;if($('sell').disabled!==ns)$('sell').disabled=ns;
+}
+function render(){
+ renderTop();tape();
+ if(view==='market')renderList();else if(view==='port')renderPort();else renderNews();
+ renderSheet();
+}
+// Ticks and resizes ask for a render; several requests in one frame become one paint.
+let raf=0;
+function requestRender(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})}
+
+function open(t){sel=t;$('qn').value=1;$('msg').textContent='';$('sheet').hidden=false;renderSheet();$('close').focus()}
+function shut(){$('sheet').hidden=true;sel=null}
+
+document.body.addEventListener('click',e=>{const r=e.target.closest('.row');if(r)open(r.dataset.t)});
+$('close').onclick=shut;
+$('sheet').onclick=e=>{if(e.target.id==='sheet')shut()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){shut();$('rsheet').hidden=true}});
+for(const b of document.querySelectorAll('.tab'))b.onclick=()=>{
+ view=b.dataset.v;for(const x of document.querySelectorAll('.tab'))x.setAttribute('aria-selected',x===b);
+ for(const v of ['market','port','news'])$('v-'+v).hidden=v!==view;render();
+};
+$('sorts').onclick=e=>{const b=e.target.closest('button');if(!b)return;sort=b.dataset.s;for(const x of $('sorts').children)x.classList.toggle('on',x===b);renderList()};
+$('q').oninput=()=>{if(view!=='market')document.querySelector('[data-v=market]').click();renderList()};
+$('rng').onclick=e=>{const b=e.target.closest('button');if(!b)return;rng=b.dataset.r;for(const x of $('rng').children)x.classList.toggle('on',x===b);renderSheet()};
+$('minus').onclick=()=>{$('qn').value=Math.max(1,qn()-1);cost()};
+$('plus').onclick=()=>{$('qn').value=qn()+1;cost()};
+$('max').onclick=()=>{const h=S.hold[sel];const canBuy=Math.floor(S.cash/S.p[sel]);$('qn').value=Math.max(1,canBuy||(h?h.q:1));cost()};
+$('qn').oninput=cost;
+$('buy').onclick=()=>{
+ const n=qn(),c=n*S.p[sel];if(c>S.cash)return;
+ const h=S.hold[sel]||(S.hold[sel]={q:0,cost:0});h.q+=n;h.cost+=c;S.cash-=c;
+ $('msg').textContent=`Bought ${n} ${sel} for ${gbp(c)}`;save();render();
+};
+$('sell').onclick=()=>{
+ const n=qn(),h=S.hold[sel];if(!h||h.q<n)return;
+ const avg=h.cost/h.q,v=n*S.p[sel],pl=v-avg*n;
+ h.q-=n;h.cost-=avg*n;if(h.q===0)delete S.hold[sel];S.cash+=v;
+ $('msg').textContent=`Sold ${n} ${sel} for ${gbp(v)} (${pl>=0?'+':'−'}${gbp(Math.abs(pl))})`;save();render();
+};
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'};
+$('reset').onclick=()=>{$('rsheet').hidden=false;$('rno').focus()};
+$('rno').onclick=()=>{$('rsheet').hidden=true};
+$('ryes').onclick=()=>{S=fresh();save();$('rsheet').hidden=true;render()};
+
+function start(){
+ S=load();
+ render();
+ setInterval(()=>{if(paused||document.hidden)return;step();requestRender();if(S.tick===0)save();else if(S.tick%10===0)saveSoon()},MS);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+ addEventListener('pagehide',save);
+ const ro=new ResizeObserver(es=>{for(const e of es)SZ.set(e.target,{w:e.contentRect.width,h:e.contentRect.height});requestRender()});
+ ro.observe($('idx'));ro.observe($('dch'));
+}
+start();
+
+// Installable app: offline support and an Install button where the browser offers one.
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+let installEvt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('install').hidden=false});
+$('install').onclick=async()=>{if(!installEvt)return;installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null;$('install').hidden=true};
+addEventListener('appinstalled',()=>{$('install').hidden=true});
+}
+</script>
+</body>
+</html>
