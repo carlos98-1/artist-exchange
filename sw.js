@@ -1,6 +1,6 @@
 // Artist exchange service worker: makes the app open and run offline.
 // Bump VERSION whenever you change any file other than index.html.
-const VERSION = 'ax-v2';
+const VERSION = 'ax-v3';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './fonts/archivo-latin.woff2', './vendor/supabase-2.120.0.js',
