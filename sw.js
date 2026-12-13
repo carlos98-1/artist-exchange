@@ -1,6 +1,6 @@
 // Artist Marketplace service worker: makes the app open and run offline.
 // Bump VERSION whenever you change any file other than index.html.
-const VERSION = 'am-v4';
+const VERSION = 'am-v5';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './fonts/archivo-latin.woff2', './vendor/supabase-2.120.0.js',
@@ -25,10 +25,11 @@ self.addEventListener('fetch', e => {
   // Only the app's own files are cached; live market data from Supabase always goes to the network.
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
 
-  // The page itself: try the network first so updates arrive, fall back to the cached copy offline.
+  // The page itself: ask the network first, past the browser's HTTP cache, so a new deploy shows on the next
+  // load; fall back to the cached copy offline.
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: 'no-cache' })
         .then(res => {
           if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); }
           return res;

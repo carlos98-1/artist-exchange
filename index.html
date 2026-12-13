@@ -95,25 +95,36 @@ main{padding:calc(16px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-
 .seg button{border:0;background:none;border-radius:8px;min-height:40px;padding:0 12px;font-size:14px;font-weight:500;color:var(--ink2);white-space:nowrap;transition:background-color .15s var(--ease),color .15s var(--ease)}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12),inset 0 0 0 1px var(--line)}
 
-/* ---- Sleeve grid: the one colourful thing on the screen */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:16px 12px}
-.tile{border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;gap:8px;border-radius:12px}
+/* ---- Artist artwork: photo over a tinted sleeve */
 .sleeve{position:relative;display:block;aspect-ratio:1;border-radius:8px;overflow:hidden;background:linear-gradient(160deg,hsl(var(--h) 38% 40%),hsl(var(--h) 42% 22%));box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .sleeve img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .2s var(--ease)}
 .sleeve img.ok{opacity:1}
 .sleeve img.ok+.ini{display:none}
 .sleeve .ini{position:absolute;left:12px;bottom:8px;font:600 34px/1 var(--disp);font-stretch:115%;color:rgba(255,255,255,.88)}
-.tile .sleeve{transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
-.tile:hover .sleeve{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
-.tile:active .sleeve{transform:scale(.98)}
-.tile.sel .sleeve{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
-.stk{position:absolute;top:8px;right:8px;min-width:52px;height:52px;border-radius:50%;background:var(--acc);color:var(--accink);display:grid;place-items:center;text-align:center;font:600 12px/1.1 var(--sys);font-variant-numeric:tabular-nums;transform:rotate(-8deg);box-shadow:0 1px 3px rgba(0,0,0,.3)}
-.stk small{display:block;font-size:10px;font-weight:500}
-.owned{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.62);color:#fff;font-size:12px;border-radius:6px;padding:2px 6px}
-.tn{font:600 16px/1.25 var(--disp);font-stretch:104%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tm{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--ink2);margin-top:-6px}
-.tm .pv{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 .empty{color:var(--ink2);padding:32px 0}
+
+/* ---- Top movers: chart cards */
+.movers{margin-top:24px}
+.movers h2{font:600 18px/1.3 var(--disp);margin:0 0 12px}
+.mvs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(200px,1fr);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 6px;margin:-2px}
+.mv{scroll-snap-align:start;background:var(--card);border:0;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);padding:12px;text-align:left;display:grid;gap:8px;min-width:0;transition:background-color .15s var(--ease)}
+.mv:hover{background:var(--raised)}
+.mv.sel{box-shadow:inset 0 0 0 2px var(--ink)}
+.mvt{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center}
+.mv .sleeve{border-radius:6px}
+.mv .sleeve .ini{font-size:14px;left:5px;bottom:3px}
+.mv .tk{font:600 15px/1.3 var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv .nm{font-size:13px;color:var(--ink2)}
+.mv svg{width:100%;height:72px;display:block}
+.mvp{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600;font-variant-numeric:tabular-nums}
+.mvp .ch{font-size:14px}
+.mvnone{grid-column:1/-1;background:var(--card);border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);padding:16px;font-size:14px}
+
+/* ---- Watchlist: the market as a table */
+.lhead{display:grid;grid-template-columns:minmax(0,1fr) 72px 96px;gap:12px;padding:10px 16px;font-size:12px;color:var(--mute);box-shadow:0 1px 0 var(--line)}
+.lhead span:last-child{text-align:right}
+#list .empty{padding:32px 16px}
+.row.sel{background:var(--raised);box-shadow:inset 3px 0 0 var(--acc),0 -1px 0 var(--line)}
 
 /* ---- Lists: portfolio, news, leaders */
 .list{background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
@@ -194,7 +205,6 @@ kbd{font:500 12px/1 var(--sys);border-radius:4px;padding:2px 6px;background:var(
  .top h1{font-size:28px}.top h1 .w{display:none}.top h1 .v{display:inline}
  .summary{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:end;gap:24px;padding:20px 24px}
  #idx{height:88px}
- .grid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:24px 16px}
  .sheet:not(#sheet),#sheet{align-items:center}
  .panel{border-radius:16px;max-height:88vh;padding:16px 24px 24px}
  .grab{display:none}
@@ -250,6 +260,7 @@ kbd{font:500 12px/1 var(--sys);border-radius:4px;padding:2px 6px;background:var(
   </section>
 
   <section id="v-market">
+   <div class="movers" id="movers" hidden><h2 id="mvlab">Top movers today</h2><div class="mvs" id="mvs"></div></div>
    <div class="tools">
     <label class="search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search" aria-label="Search artists" autocomplete="off"></label>
     <div class="seg" id="sorts" role="group" aria-label="Sort artists">
@@ -259,7 +270,7 @@ kbd{font:500 12px/1 var(--sys);border-radius:4px;padding:2px 6px;background:var(
      <button type="button" data-s="az">A–Z</button>
     </div>
    </div>
-   <div id="list" class="grid"></div>
+   <div class="list"><div class="lhead" aria-hidden="true"><span>Artist</span><span>Today</span><span>Price</span></div><div id="list"></div></div>
   </section>
   <section id="v-port" hidden>
    <div class="ptot"><div>Invested<b id="pin">£0</b></div><div>Value<b id="pval">£0</b></div><div>Profit<b id="ppl">£0</b></div></div>
@@ -396,27 +407,19 @@ function mkArt(){
  const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';
  const ini=document.createElement('span');ini.className='ini';s.append(img,ini);return {s,img,ini};
 }
-function mkTile(t){
- const el=document.createElement('button');el.type='button';el.className='tile';el.dataset.t=t;
+function mkMv(t){
+ const el=document.createElement('button');el.type='button';el.className='mv';el.dataset.t=t;
  const art=mkArt();
- const stk=document.createElement('span');stk.className='stk';
- const own=document.createElement('span');own.className='owned';own.hidden=true;
- art.s.append(own,stk);
- const tn=document.createElement('span');tn.className='tn';
- const tm=document.createElement('span');tm.className='tm';tm.innerHTML='<span class="pv"></span><span class="ls"></span>';
- el.append(art.s,tn,tm);
- return {el,art,stk,own,tn,pv:tm.firstChild,ls:tm.lastChild,lab:''};
+ const top=document.createElement('div');top.className='mvt';
+ const id=document.createElement('div');id.innerHTML='<div class="tk"></div><div class="nm"></div>';
+ top.append(art.s,id);
+ const svg=document.createElementNS(SVGNS,'svg');svg.setAttribute('aria-hidden','true');
+ const p=document.createElement('div');p.className='mvp';p.innerHTML='<span class="pv"></span><span class="ch"></span>';
+ el.append(top,svg,p);
+ return {el,art,tk:id.firstChild,nm:id.lastChild,svg,pv:p.firstChild,ch:p.lastChild};
 }
-function updTile(r,a,ownQty){
- const c=chg(a.ticker),arrow=c>0?'▲':c<0?'▼':'';
- sleeve(r.art.s,r.art.img,r.art.ini,a);
- const st=arrow+(Math.abs(c)*100).toFixed(1)+'%';
- if(r.stk._t!==st){r.stk._t=st;r.stk.innerHTML=`${st}<small>today</small>`}
- txt(r.own,ownQty?ownQty+' owned':'');if(r.own.hidden!==!ownQty)r.own.hidden=!ownQty;
- txt(r.tn,a.name);txt(r.pv,gbp(a.price));txt(r.ls,cmp(a.listeners));
- const lab=`${a.name}, ${gbp(a.price)}, ${c>=0?'up':'down'} ${(Math.abs(c)*100).toFixed(1)} percent today`+(ownQty?`, you own ${ownQty}`:'');
- if(r.lab!==lab){r.lab=lab;r.el.setAttribute('aria-label',lab)}
-}
+const arrowPct=c=>(c>0?'▲ ':c<0?'▼ ':'')+pct(c);
+const say=(a,c,when)=>`${a.name}, ${gbp(a.price)}, ${c>=0?'up':'down'} ${(Math.abs(c)*100).toFixed(2)} percent ${when}`;
 function mkRow(t){
  const el=document.createElement('button');el.type='button';el.className='row';el.dataset.t=t;
  const art=mkArt();
@@ -480,14 +483,43 @@ function renderList(){
  let L=A.filter(a=>!q||a.name.toLowerCase().includes(q)||a.ticker.toLowerCase().includes(q));
  const f={mov:(a,b)=>Math.abs(chg(b.ticker))-Math.abs(chg(a.ticker)),px:(a,b)=>b.price-a.price,lis:(a,b)=>b.listeners-a.listeners,az:(a,b)=>a.name.localeCompare(b.name)}[sort];
  L.sort(f);
+ renderMovers();
  if(!L.length)return place($('list'),[NOLIST]);
  for(const a of L){
-  const t=a.ticker,r=MR[t]||(MR[t]=mkTile(t)),h=hold[t];
-  updTile(r,a,h&&h.qty>0?h.qty:0);
+  const t=a.ticker,r=MR[t]||(MR[t]=mkRow(t)),h=hold[t],own=h&&h.qty>0?h.qty:0,c=chg(t);
+  updRow(r,t,`${t} · ${cmp(a.listeners)} listeners`+(own?` · ${own} owned`:''),gbp(a.price),arrowPct(c),c>=0);
+  att(r.el,'aria-label',say(a,c,'today')+(own?`, you own ${own}`:''));
   if(r.el.classList.contains('sel')!==(t===sel))r.el.classList.toggle('sel',t===sel);
  }
  place($('list'),L.map(a=>MR[a.ticker].el));
  if(WIDE.matches&&!sel)pick(L[0].ticker);
+}
+// Top movers: today's 3 biggest gainers and losers; while nothing has moved today, the last 5 trading days
+function movers(){
+ let L=A.map(a=>({a,c:chg(a.ticker),s:series(a.ticker)})),when='today';
+ if(!L.some(x=>x.c)){
+  when='over the last 5 days';
+  L=A.map(a=>{const s=(days[a.ticker]||[]).slice(-6).map(x=>x.close);s.push(a.price);return {a,c:s.length>1?a.price/s[0]-1:0,s}});
+ }
+ const up=L.filter(x=>x.c>0).sort((x,y)=>y.c-x.c).slice(0,3),dn=L.filter(x=>x.c<0).sort((x,y)=>x.c-y.c).slice(0,3);
+ return {when,list:[...up,...dn]};
+}
+const VR={},NOMOVE=emptyP('');NOMOVE.classList.add('mvnone');
+function renderMovers(){
+ const {when,list}=movers(),box=$('movers');
+ if(box.hidden)box.hidden=false;
+ txt($('mvlab'),!list.length?'Top movers':when==='today'?'Top movers today':'Top movers, last 5 days');
+ if(!list.length){txt(NOMOVE,'No price has moved yet. The biggest gainers and losers show here, with their charts, once trading starts.');return place($('mvs'),[NOMOVE])}
+ for(const {a} of list)VR[a.ticker]||(VR[a.ticker]=mkMv(a.ticker));
+ place($('mvs'),list.map(x=>VR[x.a.ticker].el));
+ for(const {a,c,s} of list){
+  const r=VR[a.ticker],col=upc(c);
+  sleeve(r.art.s,r.art.img,r.art.ini,a);txt(r.tk,a.name);txt(r.nm,a.ticker);
+  txt(r.pv,gbp(a.price));txt(r.ch,arrowPct(c));cls(r.ch,'ch '+(c>=0?'up':'dn'));
+  bigchart(r.svg,s,col,`color-mix(in srgb,${col} 12%,transparent)`);
+  att(r.el,'aria-label',say(a,c,when));
+  if(r.el.classList.contains('sel')!==(a.ticker===sel))r.el.classList.toggle('sel',a.ticker===sel);
+ }
 }
 function renderPort(){
  const H=held();
@@ -662,7 +694,7 @@ function open(t){pick(t);renderSheet();if(!WIDE.matches)$('close').focus()}
 function shut(){if(WIDE.matches)return;$('sheet').hidden=true;sel=null}
 function layout(){$('sheet').querySelector('.panel').setAttribute('aria-modal',WIDE.matches?'false':'true');if(!WIDE.matches&&layout.m){$('sheet').hidden=true;sel=null}layout.m=WIDE.matches;requestRender()}
 WIDE.addEventListener('change',layout);layout();
-document.body.addEventListener('click',e=>{const r=e.target.closest('.row,.tile');if(r&&r.dataset.t)open(r.dataset.t)});
+document.body.addEventListener('click',e=>{const r=e.target.closest('.row,.mv');if(r&&r.dataset.t)open(r.dataset.t)});
 $('close').onclick=shut;
 $('sheet').onclick=e=>{if(e.target.id==='sheet')shut()};
 $('jsheet').onclick=e=>{if(e.target.id==='jsheet')$('jsheet').hidden=true};
@@ -674,9 +706,8 @@ document.addEventListener('keydown',e=>{
  if(typing&&tg.id!=='q')return;
  const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[e.key];
  if(step&&view==='market'&&!(typing&&(step===-1||step===1))){
-  const rows=[...$('list').querySelectorAll('.tile')];if(!rows.length)return;e.preventDefault();
-  const cols=Math.max(1,getComputedStyle($('list')).gridTemplateColumns.split(' ').length);
-  const d=Math.abs(step)===2?Math.sign(step)*cols:step;
+  const rows=[...$('list').querySelectorAll('.row')];if(!rows.length)return;e.preventDefault();
+  const d=Math.sign(step);
   const i=rows.findIndex(r=>r.dataset.t===sel),j=Math.max(0,Math.min(rows.length-1,(i<0?0:i+d)));
   open(rows[j].dataset.t);rows[j].scrollIntoView({block:'nearest'});return}
  if(typing)return;
