@@ -130,7 +130,7 @@ export async function gdelt(list: Artist[]): Promise<Item[]> {
   const u = new URL("https://api.gdeltproject.org/api/v2/doc/doc");
   u.search = new URLSearchParams({ query: q, mode: "artlist", format: "json", maxrecords: "250", timespan: "3h", sort: "datedesc" })
     .toString();
-  const text = await getText(u.toString(), 30000);
+  const text = await getText(u.toString(), 15000);
   const arts: { url: string; title: string; seendate: string; domain: string }[] = text.trim().startsWith("{")
     ? JSON.parse(text).articles ?? []
     : [];
@@ -151,12 +151,12 @@ export async function gdelt(list: Artist[]): Promise<Item[]> {
 
 export const unxml = (s: string) =>
   s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").trim();
+    .replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").replace(/\\(['"])/g, "$1").trim();
 
 export async function googleNews(a: Artist): Promise<Item[]> {
   const u = new URL("https://news.google.com/rss/search");
   u.search = new URLSearchParams({ q: `${a.news_query} when:1d`, hl: "en-GB", gl: "GB", ceid: "GB:en" }).toString();
-  const xml = await getText(u.toString());
+  const xml = await getText(u.toString(), 8000);
   const out: Item[] = [];
   for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
     const tag = (n: string) => unxml(m[1].match(new RegExp(`<${n}[^>]*>([\\s\\S]*?)</${n}>`))?.[1] ?? "");

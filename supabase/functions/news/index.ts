@@ -13,6 +13,7 @@ import { gdelt, gemini, googleNews, instagramPosts, type Item, keywords, PER_ART
 
 Deno.serve(safely(async (req) => {
   if (!(await authorised(req))) return json({ error: "Not allowed" }, 401);
+  const started = Date.now();
   const list = await artists();
   const byTicker = new Map(list.map((a) => [a.ticker, a]));
   const errors: string[] = [];
@@ -23,15 +24,27 @@ Deno.serve(safely(async (req) => {
   } catch (e) {
     errors.push(`gdelt: ${e}`);
   }
+  // Google News for artists GDELT had nothing on: four at a time, and no new requests after
+  // 90 seconds, so the whole run stays well inside the 150-second limit on Edge Functions.
   const covered = new Set(found.map((i) => i.ticker));
-  for (const a of list.filter((x) => !covered.has(x.ticker))) {
-    try {
-      found.push(...(await googleNews(a)));
-    } catch (e) {
-      errors.push(`google ${a.ticker}: ${e}`);
+  const queue = list.filter((x) => !covered.has(x.ticker));
+  const stopAt = started + 90_000;
+  const worker = async () => {
+    for (let a = queue.shift(); a; a = queue.shift()) {
+      if (Date.now() > stopAt) {
+        errors.push(`google: out of time, skipped ${queue.length + 1} artists`);
+        queue.length = 0;
+        return;
+      }
+      try {
+        found.push(...(await googleNews(a)));
+      } catch (e) {
+        errors.push(`google ${a.ticker}: ${e}`);
+      }
+      await new Promise((r) => setTimeout(r, 250));
     }
-    await new Promise((r) => setTimeout(r, 400));
-  }
+  };
+  await Promise.all(Array.from({ length: 4 }, worker));
 
   // Instagram music news pages (skipped until the Meta token is set)
   if (Deno.env.get("META_ACCESS_TOKEN") && Deno.env.get("IG_USER_ID")) {
