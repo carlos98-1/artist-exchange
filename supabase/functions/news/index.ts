@@ -1,0 +1,93 @@
+// news: finds new real headlines about each artist, rates them, and stores the price move
+// each one causes. The market applies the moves straight away while it's open, or at the
+// next open if it's closed.
+//
+// Sources: GDELT first (one combined search for every artist with a distinctive name),
+// then Google News for artists GDELT found nothing on this run.
+// Rating: Gemini (GEMINI_API_KEY, free tier) judges whether each headline is really about
+// the musician and how good or bad it is for them; keyword rules take over if Gemini fails.
+import { artists, authorised, db, json } from "../_shared/common.ts";
+import { gdelt, gemini, googleNews, type Item, keywords, PER_ARTIST, type Rating, WINDOW_H } from "../_shared/sources.ts";
+
+// ---------- main ----------
+
+Deno.serve(async (req) => {
+  if (!(await authorised(req))) return json({ error: "Not allowed" }, 401);
+  const list = await artists();
+  const byTicker = new Map(list.map((a) => [a.ticker, a]));
+  const errors: string[] = [];
+
+  let found: Item[] = [];
+  try {
+    found = await gdelt(list);
+  } catch (e) {
+    errors.push(`gdelt: ${e}`);
+  }
+  const covered = new Set(found.map((i) => i.ticker));
+  for (const a of list.filter((x) => !covered.has(x.ticker))) {
+    try {
+      found.push(...(await googleNews(a)));
+    } catch (e) {
+      errors.push(`google ${a.ticker}: ${e}`);
+    }
+    await new Promise((r) => setTimeout(r, 400));
+  }
+
+  // keep new, recent headlines only
+  const since = Date.now() - WINDOW_H * 3600e3;
+  const { data: seen } = await db.from("news").select("url").in("url", found.map((i) => i.url));
+  const seenUrls = new Set((seen ?? []).map((r) => r.url));
+  const fresh: Item[] = [];
+  const perArtist = new Map<string, number>();
+  for (const i of found.sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""))) {
+    if (!i.url || !i.headline || seenUrls.has(i.url)) continue;
+    if (i.published_at && Date.parse(i.published_at) < since) continue;
+    const n = perArtist.get(i.ticker) ?? 0;
+    if (n >= PER_ARTIST) continue;
+    perArtist.set(i.ticker, n + 1);
+    seenUrls.add(i.url);
+    fresh.push({ ...i, id: fresh.length + 1 });
+  }
+  if (!fresh.length) return json({ new: 0, errors });
+
+  let ratings: Rating[];
+  let ratedBy = "gemini";
+  try {
+    ratings = await gemini(fresh, byTicker);
+  } catch (e) {
+    errors.push(`${e}`);
+    ratings = keywords(fresh, byTicker);
+    ratedBy = "keywords";
+  }
+  const rating = new Map(ratings.map((r) => [r.id, r]));
+
+  // Price move per artist for this batch. Several good headlines add up, but with
+  // diminishing effect (tanh), and smaller artists move more than big ones.
+  const rows = [];
+  for (const [ticker, items] of Map.groupBy(fresh, (i) => i.ticker)) {
+    const a = byTicker.get(ticker)!;
+    const rated = items.map((i) => ({ i, r: rating.get(i.id) ?? { id: i.id, relevant: false, score: 0 } }));
+    const total = rated.reduce((m, x) => m + (x.r.relevant ? x.r.score : 0), 0);
+    const size = Math.min(3, Math.pow(1e7 / a.listeners, 0.2) + 0.4);
+    const move = 0.03 * size * Math.tanh(total / 2); // ±3% for a big artist, up to ±9% for the smallest
+    for (const { i, r } of rated) {
+      rows.push({
+        ticker, headline: i.headline.slice(0, 400), url: i.url, source: i.source, feed: i.feed, published_at: i.published_at,
+        relevant: r.relevant, score: r.score, rated_by: ratedBy,
+        impact: total && r.relevant ? +(move * r.score / total).toFixed(6) : 0,
+      });
+    }
+  }
+  const { error } = await db.from("news").upsert(rows, { onConflict: "url", ignoreDuplicates: true });
+  if (error) errors.push(`save: ${error.message}`);
+
+  return json({
+    new: rows.length,
+    relevant: rows.filter((r) => r.relevant).length,
+    rated_by: ratedBy,
+    moves: Object.fromEntries(
+      [...Map.groupBy(rows, (r) => r.ticker)].map(([t, rs]) => [t, `${(rs.reduce((m, r) => m + r.impact, 0) * 100).toFixed(2)}%`]),
+    ),
+    errors,
+  });
+});

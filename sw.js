@@ -1,9 +1,9 @@
 // Artist exchange service worker: makes the app open and run offline.
 // Bump VERSION whenever you change any file other than index.html.
-const VERSION = 'ax-v1';
+const VERSION = 'ax-v2';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
-  './fonts/archivo-latin.woff2',
+  './fonts/archivo-latin.woff2', './vendor/supabase-2.120.0.js',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png'
 ];
@@ -22,6 +22,7 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const req = e.request;
+  // Only the app's own files are cached; live market data from Supabase always goes to the network.
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
 
   // The page itself: try the network first so updates arrive, fall back to the cached copy offline.
