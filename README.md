@@ -1,4 +1,4 @@
-# Artist exchange
+# Artist Marketplace
 
 A shared fantasy stock market for music artists. Every player starts with £10,000 of pretend money and
 trades shares in 28 artists. There's one market for everyone, open Monday to Friday, 08:00 to 16:30 UK time.

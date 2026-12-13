@@ -3,222 +3,312 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Artist exchange</title>
-<meta name="description" content="A shared fantasy stock market for music artists. Trade with £10,000 of pretend money; prices move with players' trades, real listening data and real news.">
-<meta name="theme-color" content="#1f3cff">
+<title>Artist Marketplace</title>
+<meta name="description" content="A shared pretend stock market for music artists. Trade with £10,000 of pretend money; prices move with players' trades, real listening data and real news.">
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141415" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Artist exchange">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Artist Marketplace">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://cdn-images.dzcdn.net">
 <style>
+/* Artist Marketplace
+   Direction: late-night record shop. Quiet graphite chrome; the colour lives in the artist
+   sleeves. Signature: an orange record-shop price sticker on each sleeve with today's move.
+   Design passes follow the unslop skill (Damir Sokolovsky, @heydamir, CC BY 4.0) and the
+   apple-design skill (Apple HIG). Follows the system light/dark setting. */
 @font-face{font-family:Archivo;font-style:normal;font-weight:500 900;font-stretch:100% 125%;font-display:swap;src:url(fonts/archivo-latin.woff2) format("woff2")}
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0f14);--ink:light-dark(#0d0f14,#f2f3f6);--mute:light-dark(#5b6170,#9aa1b2);--line:light-dark(#e6e8ee,#232733);--card:light-dark(#f5f6f9,#161a22);--blue:#1f3cff;--blueink:#ffffff;--acc:#ffd400;--up:light-dark(#0a8a4a,#2fd27f);--dn:light-dark(#d12a2a,#ff6464)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{
+ color-scheme:light dark;
+ --bg:light-dark(#fafafa,#141415);
+ --deep:light-dark(#f4f4f5,#0f0f10);
+ --card:light-dark(#ffffff,#19191b);
+ --raised:light-dark(#f0f0f1,#232325);
+ --line:light-dark(rgba(23,23,23,.08),rgba(237,237,237,.08));
+ --ink:light-dark(#171717,#ededed);
+ --ink2:light-dark(#525252,#a1a1a6);
+ --mute:light-dark(#6b6b6b,#8e8e94);
+ --acc:#ff7a3d;--accink:#1a0d05;
+ --up:light-dark(#15803d,#4cc38a);--dn:light-dark(#c62828,#ff6b6f);
+ --sys:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+ --disp:Archivo,var(--sys);
+ --ease:cubic-bezier(.22,1,.36,1);
+}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--sys);-webkit-font-smoothing:antialiased;overflow-x:clip}
 button,input{font:inherit;color:inherit}
-button{cursor:pointer}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .up{color:var(--up)}.dn{color:var(--dn)}
-.wrap{max-width:1000px;margin:0 auto;padding-inline:max(16px,4vw,env(safe-area-inset-left),env(safe-area-inset-right))}
+.num{font-variant-numeric:tabular-nums}
+.ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- Shell: phone first. Bottom tab bar; content scrolls above it. */
+.side{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.6) blur(20px);-webkit-backdrop-filter:saturate(1.6) blur(20px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.side .brand,.side .foot{display:none}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr)}
+.tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 4px;min-height:52px;font-size:11px;font-weight:500;color:var(--mute);transition:color .15s var(--ease)}
+.tab[aria-selected=true]{color:var(--ink)}
+.tab[aria-selected=true] .ico{stroke-width:2}
+main{padding:calc(16px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.top h1{margin:0;font:600 20px/1.2 var(--disp);font-stretch:106%;white-space:nowrap}
+.ttl{display:grid;gap:2px}
+.top h1 .v{display:none}
+.mark{display:inline-block;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,var(--bg) 0 2.5px,var(--acc) 3px);vertical-align:-2px;margin-right:8px}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2);white-space:nowrap}
+.status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.status.open::before{background:var(--up)}
+.btn{border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600;font-size:15px;transition:background-color .15s var(--ease),transform .12s var(--ease)}
+.btn:active:not(:disabled){transform:scale(.98)}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.sec{background:var(--raised);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.banner{margin-top:12px;background:var(--raised);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--ink)}
+
+/* ---- Summary: the player's money, or the market index before joining */
+.summary{margin-top:16px;background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.lab{font-size:13px;color:var(--ink2)}
+.fig{font:600 32px/1.1 var(--disp);font-variant-numeric:tabular-nums;margin-top:4px}
+.sub{font-size:14px;color:var(--ink2);margin-top:4px}
+.mini{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--ink2);margin-top:8px}
+.mini b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+#idx{width:100%;height:48px;display:block}
+.idxl{font-size:12px;color:var(--mute);margin-top:4px}
+
+/* ---- Market tools: search and a segmented control for sorting */
+.tools{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:24px 0 16px}
+.search{position:relative;flex:1 1 220px}
+.search .ico{position:absolute;left:12px;top:12px;width:18px;height:18px;color:var(--mute)}
+#q{width:100%;min-height:44px;border:0;background:var(--raised);border-radius:10px;padding:8px 12px 8px 38px;font-size:16px}
+#q::placeholder{color:var(--mute)}
+.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--raised);border-radius:10px;padding:2px;gap:2px}
+.seg button{border:0;background:none;border-radius:8px;min-height:40px;padding:0 12px;font-size:14px;font-weight:500;color:var(--ink2);white-space:nowrap;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12),inset 0 0 0 1px var(--line)}
+
+/* ---- Sleeve grid: the one colourful thing on the screen */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:16px 12px}
+.tile{border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;gap:8px;border-radius:12px}
+.sleeve{position:relative;display:block;aspect-ratio:1;border-radius:8px;overflow:hidden;background:linear-gradient(160deg,hsl(var(--h) 38% 40%),hsl(var(--h) 42% 22%));box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sleeve img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sleeve .ini{position:absolute;left:12px;bottom:8px;font:600 34px/1 var(--disp);font-stretch:115%;color:rgba(255,255,255,.88)}
+.tile .sleeve{transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
+.tile:hover .sleeve{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.tile:active .sleeve{transform:scale(.98)}
+.tile.sel .sleeve{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.stk{position:absolute;top:8px;right:8px;min-width:52px;height:52px;border-radius:50%;background:var(--acc);color:var(--accink);display:grid;place-items:center;text-align:center;font:600 12px/1.1 var(--sys);font-variant-numeric:tabular-nums;transform:rotate(-8deg);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.stk small{display:block;font-size:10px;font-weight:500}
+.owned{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.62);color:#fff;font-size:12px;border-radius:6px;padding:2px 6px}
+.tn{font:600 16px/1.25 var(--disp);font-stretch:104%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--ink2);margin-top:-6px}
+.tm .pv{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.empty{color:var(--ink2);padding:32px 0}
+
+/* ---- Lists: portfolio, news, leaders */
+.list{background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) 72px 96px;gap:12px;align-items:center;padding:12px 16px;width:100%;background:none;border:0;text-align:left;transition:background-color .15s var(--ease)}
+.row+.row{box-shadow:0 -1px 0 var(--line)}
+.row:hover{background:var(--raised)}
+.row .sleeve{border-radius:6px}
+.row .sleeve .ini{font-size:16px;left:6px;bottom:4px}
+.row .tk{font:600 15px/1.3 var(--disp)}
+.row .nm{font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .px{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.row .ch{display:block;font-size:13px;font-weight:500}
+.sp{width:72px;height:28px}
+.ptot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:24px 0 16px}
+.ptot div{background:var(--card);border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);padding:12px;font-size:13px;color:var(--ink2)}
+.ptot b{display:block;font:600 20px/1.3 var(--disp);color:var(--ink);font-variant-numeric:tabular-nums}
+.note{color:var(--ink2);font-size:14px;margin:24px 0 16px;max-width:60ch}
+.news{padding:16px;display:grid;gap:4px}
+.news+.news{box-shadow:0 -1px 0 var(--line)}
+.news small{color:var(--mute);font-size:13px}
+.news a{color:inherit;font-weight:600;text-decoration:none}
+.news a:hover{text-decoration:underline;text-underline-offset:3px}
+.mv{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+.lb{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;padding:12px 16px;align-items:center}
+.lb+.lb{box-shadow:0 -1px 0 var(--line)}
+.lb .r{color:var(--mute);font-variant-numeric:tabular-nums}
+.lb .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .w{font-weight:600;font-variant-numeric:tabular-nums}
+.lb.me{background:var(--raised)}
+details.about{margin-top:40px;color:var(--ink2);font-size:14px;border-top:1px solid var(--line);padding-top:16px}
+details.about summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
+.acts2{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+/* ---- Artist page: a sheet on phones, a docked panel on big screens */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20;animation:fade .25s var(--ease)}
+.panel{background:var(--card);width:100%;max-width:560px;max-height:94%;overflow:auto;border-radius:16px 16px 0 0;padding:8px 16px calc(24px + env(safe-area-inset-bottom));animation:rise .35s var(--ease)}
+@keyframes fade{from{opacity:0}}@keyframes rise{from{transform:translateY(24px);opacity:.6}}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--raised);margin:0 auto 12px}
+.cover{position:relative;display:block;aspect-ratio:16/10;border-radius:12px;--h:220}
+.cover .ini{font-size:56px;left:16px;bottom:12px}
+.ph{display:flex;justify-content:space-between;gap:12px;align-items:start;margin-top:16px}
+.ph .tick{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.ph h2{margin:0;font:600 28px/1.1 var(--disp);font-stretch:108%}
+.x{border:0;background:var(--raised);color:var(--ink2);border-radius:50%;width:32px;height:32px;display:grid;place-items:center;flex:none;position:relative}
+.x::after{content:"";position:absolute;inset:-6px}
+.prow{display:flex;align-items:baseline;gap:12px;margin-top:8px;flex-wrap:wrap}
+.pbig{font:600 32px/1.1 var(--disp);font-variant-numeric:tabular-nums}
+#schg{font-size:15px;font-weight:500}
+.rngw{margin-top:16px}
+#dch{width:100%;height:160px;display:block;margin-top:8px}
+.trade{margin-top:16px;display:grid;gap:12px}
+.qty{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 64px;gap:8px}
+.qty button{border:0;background:var(--raised);border-radius:10px;min-height:44px;font-weight:600}
+.qty input,.field{min-height:44px;border:0;border-radius:10px;background:var(--raised);text-align:center;font-size:17px;font-weight:600;width:100%;font-variant-numeric:tabular-nums}
+.field{text-align:left;padding:0 12px}
+#cost{font-size:14px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.acts .btn{min-height:48px;font-size:17px}
+#msg,#jmsg{min-height:20px;font-size:14px;color:var(--ink2)}
+#msg.err,#jmsg.err{color:var(--dn);font-weight:500}
+.hint{display:none;font-size:13px;color:var(--mute)}
+kbd{font:500 12px/1 var(--sys);border-radius:4px;padding:2px 6px;background:var(--raised);box-shadow:inset 0 -1px 0 var(--line);color:var(--ink2)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin-top:20px;background:var(--line);border-radius:12px;overflow:hidden}
+.stats div{background:var(--card);padding:12px;font-size:13px;color:var(--ink2)}
+.stats b{display:block;color:var(--ink);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* ---- Wider windows: a macOS-style sidebar on the left */
+@media (min-width:900px){
+ .side{top:0;right:auto;width:240px;bottom:0;background:var(--deep);backdrop-filter:none;-webkit-backdrop-filter:none;border-top:0;border-right:1px solid var(--line);padding:24px 12px;display:flex;flex-direction:column;gap:24px}
+ .side .brand{display:flex;align-items:center;font:600 17px/1 var(--disp);font-stretch:108%;padding:0 8px;min-height:32px}
+ .side .foot{display:grid;gap:8px;margin-top:auto;padding:0 8px;font-size:13px;color:var(--mute)}
+ .tabs{grid-template-columns:none;gap:2px}
+ .tab{flex-direction:row;gap:10px;min-height:36px;padding:0 8px;border-radius:8px;font-size:15px;color:var(--ink2)}
+ .tab .ico{width:18px;height:18px}
+ .tab:hover{background:var(--raised)}
+ .tab[aria-selected=true]{background:var(--raised);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+ main{margin-left:240px;padding:24px 32px 64px;max-width:1360px}
+ .top h1{font-size:28px}.top h1 .w{display:none}.top h1 .v{display:inline}
+ .summary{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:end;gap:24px;padding:20px 24px}
+ #idx{height:88px}
+ .grid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:24px 16px}
+ .sheet:not(#sheet),#sheet{align-items:center}
+ .panel{border-radius:16px;max-height:88vh;padding:16px 24px 24px}
+ .grab{display:none}
+}
+/* ---- Big screens: the artist panel docks on the right */
+@media (min-width:1200px){
+ .cols{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:32px;align-items:start}
+ main{max-width:none}
+ #sheet{position:sticky;top:24px;inset:auto;display:block;background:none;z-index:1;animation:none}
+ #sheet .panel{max-width:none;max-height:calc(100vh - 48px);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:16px 20px 20px;animation:none;display:flex;flex-direction:column}
+ #sheet .x{display:none}
+ #sheet .stats{order:2}
+ #sheet .cover{aspect-ratio:16/9}
+ #dch{height:128px;flex:none}
+ .hint{display:block}
+}
 </style>
 </head>
 <body>
 
-<style>
-header{background:var(--blue);color:var(--blueink);padding-block:calc(18px + env(safe-area-inset-top)) 0}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:0;font-weight:900;font-stretch:115%;letter-spacing:-.01em}
-.clock{display:flex;gap:8px;align-items:center}
-.pill{background:rgba(255,255,255,.14);border:0;border-radius:99px;padding:10px 14px;min-height:44px;color:#fff;font-weight:700}
-.pill.y{background:var(--acc);color:#111}
-.worth{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:end}
-.big{font-size:clamp(34px,8vw,56px);font-weight:900;font-stretch:110%;line-height:1}
-@media (max-width:560px){.worth{grid-template-columns:minmax(0,1fr);gap:10px}}
-.lab{font-size:14px;opacity:.8}
-.mini{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-size:15px}
-.mini b{font-weight:800}
-#gchg.up{color:#b9ffd6}#gchg.dn{color:#ffd0d0}
-#idx{width:100%;height:120px;display:block;margin-top:14px}
-.tape{overflow:hidden;white-space:nowrap;border-top:1px solid rgba(255,255,255,.2);margin-top:10px;font-size:14px;padding-block:8px}
-.tape span{display:inline-block;animation:tape 60s linear infinite;padding-left:100%;will-change:transform;font-variant-numeric:tabular-nums}
-.tape i{font-style:normal;margin-right:22px}
-@keyframes tape{to{transform:translateX(-100%)}}
-</style>
-<header>
- <div class="wrap">
-  <div class="top">
-   <h1>Artist exchange</h1>
-   <div class="clock"><span class="pill" id="mkt">Connecting…</span><button class="pill y" id="join" type="button" hidden>Join</button></div>
-  </div>
-  <div class="worth">
-   <div><div class="lab" id="wlab">Net worth</div><div class="big" id="worth">£10,000.00</div><div id="gchg" class="mini"></div></div>
-   <div><div class="mini" id="cashrow"><span>Cash <b id="cash">£10,000</b></span><span>Shares <b id="inv">£0</b></span></div><div class="lab" style="margin-top:6px">Exchange index, <span id="idxn">today</span></div></div>
-  </div>
-  <svg id="idx" aria-label="Exchange index chart"></svg>
-  <div class="tape" aria-hidden="true"><span id="tape"></span></div>
+<aside class="side">
+ <div class="brand"><span class="mark" aria-hidden="true"></span>Artist Marketplace</div>
+ <nav class="tabs" role="tablist" aria-label="Sections">
+  <button class="tab" role="tab" aria-selected="true" data-v="market" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Market</button>
+  <button class="tab" role="tab" aria-selected="false" data-v="port" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>Portfolio</button>
+  <button class="tab" role="tab" aria-selected="false" data-v="news" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg>News</button>
+  <button class="tab" role="tab" aria-selected="false" data-v="lead" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 6h2a2 2 0 0 1 0 4h-2M7 6H5a2 2 0 0 0 0 4h2"/></svg>Leaders</button>
+ </nav>
+ <div class="foot">
+  <button type="button" class="btn sec" id="install" hidden>Install App</button>
+  <span>Open Monday to Friday, 08:00 to 16:30 UK time</span>
  </div>
-</header>
-<div id="banner" class="banner" role="status" hidden></div>
+</aside>
 
-<style>
-.banner{background:var(--acc);color:#111;font-weight:700;font-size:14px;padding:10px max(16px,4vw);text-align:center}
-nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;gap:6px;padding-block:8px;align-items:center;flex-wrap:wrap}
-.tab{border:0;background:none;padding:10px 14px;min-height:44px;border-radius:99px;font-weight:700;color:var(--mute)}
-.tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
-#q{margin-left:auto;flex:1 1 160px;max-width:260px;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;font-size:16px}
-.sorts{display:flex;gap:6px;flex-wrap:wrap;padding-block:12px}
-.sorts button{border:1px solid var(--line);background:none;border-radius:99px;padding:8px 12px;min-height:40px;font-size:14px;color:var(--mute)}
-.sorts button.on{border-color:var(--ink);color:var(--ink);font-weight:700}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 84px 92px;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left}
-.row:hover{background:var(--card)}
-.tk{font-weight:800;font-stretch:110%}
-.nm{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.px{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
-.ch{display:block;font-size:14px;font-weight:700}
-.sp{width:84px;height:34px}
-.own{font-size:12px;background:var(--acc);color:#111;border-radius:4px;padding:1px 5px;margin-left:6px;font-weight:700}
-.empty{color:var(--mute);padding:28px 0}
-.note{color:var(--mute);font-size:14px;margin:16px 0 4px}
-.news{padding:14px 0;border-bottom:1px solid var(--line)}
-.news small{color:var(--mute)}
-.news a{color:inherit;font-weight:800;text-decoration-thickness:1px;text-underline-offset:3px}
-.ptot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-block:16px}
-.ptot div{background:var(--card);border-radius:12px;padding:12px}
-.ptot b{display:block;font-size:22px;font-weight:900}
-.lb{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
-.lb .r{font-weight:900;font-stretch:110%;color:var(--mute)}
-.lb .n{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lb .w{font-weight:800;font-variant-numeric:tabular-nums}
-.lb.me{background:var(--card)}
-footer{color:var(--mute);font-size:14px;padding-block:28px calc(48px + env(safe-area-inset-bottom))}
-footer .row2{display:flex;gap:8px;flex-wrap:wrap}
-footer button{border:1px solid var(--line);background:none;border-radius:99px;padding:8px 14px;min-height:44px;color:var(--ink)}
-</style>
-<nav><div class="wrap">
- <button class="tab" role="tab" aria-selected="true" data-v="market" type="button">Market</button>
- <button class="tab" role="tab" aria-selected="false" data-v="port" type="button">Portfolio</button>
- <button class="tab" role="tab" aria-selected="false" data-v="news" type="button">News</button>
- <button class="tab" role="tab" aria-selected="false" data-v="lead" type="button">Leaderboard</button>
- <input id="q" type="search" placeholder="Search artists" aria-label="Search artists">
-</div></nav>
+<main>
+ <div class="top">
+  <div class="ttl"><h1><span class="w"><span class="mark" aria-hidden="true"></span>Artist Marketplace</span><span class="v" id="vtitle">Market</span></h1><span class="status" id="mkt">Connecting</span></div>
+  <button class="btn pri" id="join" type="button" hidden>Join</button>
+ </div>
+ <div id="banner" class="banner" role="status" hidden></div>
 
-<div class="cols">
-<main class="wrap">
- <section id="v-market">
-  <div class="sorts" id="sorts">
-   <button type="button" data-s="mov" class="on">Biggest movers</button>
-   <button type="button" data-s="px">Price</button>
-   <button type="button" data-s="lis">Listeners</button>
-   <button type="button" data-s="az">A–Z</button>
+ <div class="cols">
+ <div class="content">
+  <section class="summary" aria-label="Your money">
+   <div>
+    <div class="lab" id="wlab">Net worth</div>
+    <div class="fig" id="worth">£10,000.00</div>
+    <div id="gchg" class="sub"></div>
+    <div class="mini" id="cashrow"><span>Cash <b id="cash">£10,000</b></span><span>Shares <b id="inv">£0</b></span></div>
+   </div>
+   <div><svg id="idx" aria-label="Exchange index chart"></svg><div class="idxl">Exchange index, <span id="idxn">today</span></div></div>
+  </section>
+
+  <section id="v-market">
+   <div class="tools">
+    <label class="search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search" aria-label="Search artists" autocomplete="off"></label>
+    <div class="seg" id="sorts" role="group" aria-label="Sort artists">
+     <button type="button" data-s="mov" class="on">Movers</button>
+     <button type="button" data-s="px">Price</button>
+     <button type="button" data-s="lis">Listeners</button>
+     <button type="button" data-s="az">A–Z</button>
+    </div>
+   </div>
+   <div id="list" class="grid"></div>
+  </section>
+  <section id="v-port" hidden>
+   <div class="ptot"><div>Invested<b id="pin">£0</b></div><div>Value<b id="pval">£0</b></div><div>Profit<b id="ppl">£0</b></div></div>
+   <div id="plist" class="list"></div>
+  </section>
+  <section id="v-news" hidden>
+   <p class="note">Real headlines about each artist, plus posts from Instagram music news pages, checked every hour. Good news lifts the price, bad news lowers it, and Instagram posts count half as much as news. News that lands while the market is closed moves prices at the next open.</p>
+   <div id="nlist" class="list"></div>
+  </section>
+  <section id="v-lead" hidden>
+   <p class="note">Everyone starts with £10,000. Net worth is cash plus shares at today's prices.</p>
+   <div id="llist" class="list"></div>
+  </section>
+
+  <details class="about">
+   <summary>How prices move</summary>
+   <p>One shared market for every player, open Monday to Friday, 08:00 to 16:30 UK time. Prices move for three real reasons only: players buying and selling, artists' real numbers each morning (Spotify monthly listeners from kworb.net for the biggest artists, Deezer fans, Last.fm plays, YouTube views and subscribers, and Instagram followers), and real news headlines and Instagram music news posts. Starting prices are √(Spotify monthly listeners, 12–13 December 2026) ÷ 20. Aluté isn't listed because no Spotify numbers could be found.</p>
+   <p>Bigger artists need bigger trades to move. Each morning prices also drift a little back towards the value the real data supports, so nobody can pump a price forever. It's a game, and no real money is involved.</p>
+   <p>Your account lives on this device. If you clear your browser data or change devices, you'll start again as a new player. Artist photos come from Deezer.</p>
+   <div class="acts2"><button type="button" class="btn sec" id="rename" hidden>Change Username</button></div>
+  </details>
+ </div>
+
+ <div class="sheet" id="sheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sname">
+   <div class="grab" aria-hidden="true"></div>
+   <span class="sleeve cover" id="scover"><img id="simg" alt="" decoding="async" hidden><span class="ini" id="sini"></span></span>
+   <div class="ph"><div><div class="tick" id="stk"></div><h2 id="sname"></h2></div><button class="x" id="close" type="button" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" style="width:16px;height:16px" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+   <div class="prow"><span class="pbig" id="sprice"></span><span id="schg"></span></div>
+   <div class="rngw"><div class="seg" id="rng" role="group" aria-label="Chart range"><button type="button" data-r="t" class="on">Today</button><button type="button" data-r="d">All Days</button></div></div>
+   <svg id="dch" aria-label="Price chart"></svg>
+   <div class="stats" id="sstats"></div>
+   <div class="trade">
+    <div class="qty"><button type="button" id="minus" aria-label="Fewer shares">−</button><input id="qn" type="number" inputmode="numeric" min="1" value="1" aria-label="Number of shares"><button type="button" id="plus" aria-label="More shares">+</button><button type="button" id="max">Max</button></div>
+    <div id="cost"></div>
+    <div class="acts"><button class="btn pri" id="buy" type="button">Buy</button><button class="btn sec" id="sell" type="button">Sell</button></div>
+    <div id="msg" role="status"></div>
+    <div class="hint"><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> change artist · <kbd>B</kbd> buy · <kbd>S</kbd> sell · <kbd>/</kbd> search</div>
+   </div>
   </div>
-  <div id="list"></div>
- </section>
- <section id="v-port" hidden>
-  <div class="ptot"><div>Invested<b id="pin">£0</b></div><div>Value<b id="pval">£0</b></div><div>Profit<b id="ppl">£0</b></div></div>
-  <div id="plist"></div>
- </section>
- <section id="v-news" hidden>
-  <p class="note">Real headlines about each artist, plus posts from Instagram music news pages, found every hour and rated by AI. Good news pushes the price up, bad news pulls it down; Instagram posts count half as much as news. News that arrives while the market is closed moves prices at the next open.</p>
-  <div id="nlist"></div>
- </section>
- <section id="v-lead" hidden>
-  <p class="note">Everyone starts with £10,000. Net worth is cash plus shares at today's prices.</p>
-  <div id="llist"></div>
- </section>
+ </div>
+ </div>
 </main>
-<div class="sheet" id="sheet" hidden>
- <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sname">
-  <div class="ph"><div><div class="nm" id="stk"></div><h2 id="sname"></h2></div><button class="x" id="close" type="button" aria-label="Close">×</button></div>
-  <div class="pbig" id="sprice"></div><div id="schg" class="ch"></div>
-  <div class="rng" id="rng"><button type="button" data-r="t" class="on">Today</button><button type="button" data-r="d">All days</button></div>
-  <svg id="dch" aria-label="Price chart"></svg>
-  <div class="stats" id="sstats"></div>
-  <div class="trade">
-   <div class="qty"><button type="button" id="minus" aria-label="Fewer shares">−</button><input id="qn" type="number" inputmode="numeric" min="1" value="1" aria-label="Number of shares"><button type="button" id="plus" aria-label="More shares">+</button><button type="button" id="max">Max</button></div>
-   <div id="cost" class="nm" style="white-space:normal"></div>
-   <div class="acts"><button class="buy" id="buy" type="button">Buy</button><button class="sell" id="sell" type="button">Sell</button></div>
-   <div id="msg" role="status"></div>
-   <div class="hint">Keys: ↑ ↓ change artist · B buy · S sell · / search</div>
-  </div>
- </div>
-</div>
-</div>
 
-<footer class="wrap">
- <p>One shared market for every player, open Monday to Friday, 08:00 to 16:30 UK time. Prices move for three real reasons only: players buying and selling, artists' real numbers each morning (Spotify monthly listeners from kworb.net for the biggest artists, Deezer fans, Last.fm plays, YouTube views and subscribers, and Instagram followers), and real news headlines and Instagram music news posts. Starting prices are √(Spotify monthly listeners, 12–13 December 2026) ÷ 20. Aluté isn't listed because no Spotify numbers could be found.</p>
- <p>Bigger artists need bigger trades to move. Each morning prices also drift a little back towards the value the real data supports, so nobody can pump a price forever. It's a game: no real money is involved.</p>
- <p>Your account lives on this device. If you clear your browser data or change phones, you'll start again as a new player.</p>
- <div class="row2"><button type="button" id="install" hidden>Install app</button><button type="button" id="rename" hidden>Change username</button></div>
-</footer>
-
-<style>
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
-.sheet[hidden]{display:none}
-.panel{background:var(--bg);width:100%;max-width:640px;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:18px max(16px,4vw) calc(28px + env(safe-area-inset-bottom))}
-.ph{display:flex;justify-content:space-between;gap:10px;align-items:start}
-.ph h2{margin:0;font-size:clamp(28px,6vw,40px);line-height:1.05;font-weight:900;font-stretch:110%}
-.x{border:0;background:var(--card);border-radius:99px;width:44px;height:44px;font-size:22px;flex:none}
-.pbig{font-size:34px;font-weight:900;margin-top:6px;font-variant-numeric:tabular-nums}
-.rng{display:flex;gap:6px;margin-top:6px}
-.rng button{border:1px solid var(--line);background:none;border-radius:99px;padding:6px 12px;min-height:40px;font-size:14px}
-.rng button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#dch{width:100%;height:180px;display:block;margin-top:8px}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
-.stats div{background:var(--card);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mute)}
-.stats b{display:block;color:var(--ink);font-size:18px}
-.trade{margin-top:16px;display:grid;gap:10px}
-.qty{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 64px;gap:8px}
-.qty button{border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;font-weight:800}
-.qty input,.field{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-align:center;font-size:18px;font-weight:800;width:100%}
-.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.buy,.sell{border:0;border-radius:12px;min-height:52px;font-weight:900;font-size:18px}
-.buy{background:var(--blue);color:#fff}.sell{background:var(--ink);color:var(--bg)}
-.buy:disabled,.sell:disabled{opacity:.35;cursor:not-allowed}
-#msg,#jmsg{min-height:22px;font-size:14px;color:var(--mute)}
-#msg.err,#jmsg.err{color:var(--dn);font-weight:700}
-
-/* ---- Computer layout: list on the left, artist panel docked on the right */
-.hint{display:none}
-@media (min-width:1100px){
- .wrap{max-width:1440px;padding-inline:32px}
- header{padding-top:16px}
- header .wrap{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);grid-template-areas:"top top" "worth idx" "tape tape";column-gap:40px}
- .top{grid-area:top}.worth{grid-area:worth;grid-template-columns:minmax(0,1fr);gap:10px;align-content:center;margin-top:8px}
- #idx{grid-area:idx;height:130px;margin-top:8px}.tape{grid-area:tape}
- h1{font-size:40px}.big{font-size:52px}
- .cols{display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:32px;max-width:1440px;margin:0 auto;padding-inline:32px;align-items:start}
- .cols main.wrap{padding:0;max-width:none;margin:0;width:100%}
- .row{grid-template-columns:minmax(0,1fr) 160px 120px;padding:12px 14px;border-radius:10px;border-bottom:0}
- .row+.row{margin-top:2px}
- .row.sel{background:var(--card);box-shadow:inset 4px 0 0 var(--blue)}
- .sp{width:160px}
- #sheet,#sheet[hidden]{position:sticky;top:76px;inset:auto;display:block;background:none;z-index:1;padding-block:16px;max-height:calc(100vh - 76px)}
- #sheet .panel{max-width:none;max-height:calc(100vh - 108px);border:1px solid var(--line);border-radius:18px;padding:22px 24px;background:var(--bg)}
- #sheet .x{display:none}
- #sheet .panel{display:flex;flex-direction:column}
- #sheet .stats{order:2;margin-top:18px}
- #dch{height:130px;flex:none}
- .hint{display:block;color:var(--mute);font-size:13px;margin-top:4px}
- .sheet:not(#sheet){align-items:center}
- .sheet:not(#sheet) .panel{border-radius:18px;max-width:520px;padding-bottom:28px}
- footer{max-width:1440px}
-}
-</style>
 <div class="sheet" id="jsheet" hidden>
  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="jt">
-  <div class="ph"><h2 id="jt">Pick a username</h2><button class="x" id="jclose" type="button" aria-label="Close">×</button></div>
-  <p>You'll get £10,000 of pretend money and a place on the leaderboard. 3 to 20 letters, numbers, dots, dashes or underscores.</p>
+  <div class="grab" aria-hidden="true"></div>
+  <div class="ph" style="margin-top:0"><h2 id="jt">Pick a Username</h2><button class="x" id="jclose" type="button" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" style="width:16px;height:16px" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <p class="sub">You'll get £10,000 of pretend money and a place on the leaderboard. Use 3 to 20 letters, numbers, dots, dashes or underscores.</p>
   <form id="jform" class="trade">
-   <input class="field" id="jname" autocomplete="nickname" autocapitalize="off" spellcheck="false" maxlength="20" required aria-label="Username">
-   <button class="buy" id="jgo" type="submit">Start trading</button>
+   <input class="field" id="jname" autocomplete="nickname" autocapitalize="off" spellcheck="false" maxlength="20" required aria-label="Username" placeholder="Username">
+   <button class="btn pri" id="jgo" type="submit" style="min-height:48px">Start Trading</button>
    <div id="jmsg" role="status"></div>
   </form>
  </div>
@@ -246,7 +336,7 @@ let A=[],BY={};            // artists
 let ticks={},days={};      // today's intraday points, daily closes
 let news=[];
 let me=null,hold={};       // my player row and holdings
-const WIDE=matchMedia('(min-width:1100px)');
+const WIDE=matchMedia('(min-width:1200px)');
 let view='market',sort='mov',sel=null,rng='t',busy=false,online=navigator.onLine,lb=[];
 const sb=SUPABASE_URL&&window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
 
@@ -276,8 +366,8 @@ const sty=(el,k,v)=>{const m='_s'+k;if(el[m]!==v){el[m]=v;el.style[k]=v}};
 const upc=c=>c>=0?'var(--up)':'var(--dn)';
 function pts(arr,w,h,pad,top){
  let lo=arr[0],hi=arr[0];for(const v of arr){if(v<lo)lo=v;if(v>hi)hi=v}
- const r=hi-lo||1,n=arr.length-1;let s='';
- for(let i=0;i<=n;i++)s+=(i/n*w).toFixed(1)+','+(h-pad-(arr[i]-lo)/r*(h-top)).toFixed(1)+' ';
+ const r=hi-lo,n=arr.length-1;let s='';
+ for(let i=0;i<=n;i++)s+=(i/n*w).toFixed(1)+','+(r?h-pad-(arr[i]-lo)/r*(h-top):(h-pad+top)/2).toFixed(1)+' ';
  return s.trimEnd();
 }
 function bigchart(svg,arr,col,fill){
@@ -289,16 +379,55 @@ function bigchart(svg,arr,col,fill){
  att(svg._pl,'points',line);att(svg._pg,'points',line&&`0,${h} ${line} ${w},${h}`);
  sty(svg._pl,'stroke',col);sty(svg._pg,'fill',fill);
 }
+// ---- Artist artwork: the Deezer photo, over a sleeve tinted from the ticker if it can't load
+const hue=t=>{let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%360;return h};
+const initials=n=>(n.replace(/[^\p{L}\p{N} ]/gu,'').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2)||n.slice(0,2)).toUpperCase();
+const photo=a=>a&&a.deezer_id?`https://api.deezer.com/artist/${a.deezer_id}/image?size=big`:'';
+function sleeve(el,img,ini,a){
+ el.style.setProperty('--h',hue(a.ticker));txt(ini,initials(a.name));
+ const u=photo(a);
+ if(img._u!==u){img._u=u;img.hidden=true;img.onload=()=>{img.hidden=false};img.onerror=()=>{img.hidden=true};if(u)img.src=u;else img.removeAttribute('src')}
+}
+function mkArt(){
+ const s=document.createElement('span');s.className='sleeve';s.setAttribute('aria-hidden','true');
+ const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';img.hidden=true;
+ const ini=document.createElement('span');ini.className='ini';s.append(img,ini);return {s,img,ini};
+}
+function mkTile(t){
+ const el=document.createElement('button');el.type='button';el.className='tile';el.dataset.t=t;
+ const art=mkArt();
+ const stk=document.createElement('span');stk.className='stk';
+ const own=document.createElement('span');own.className='owned';own.hidden=true;
+ art.s.append(own,stk);
+ const tn=document.createElement('span');tn.className='tn';
+ const tm=document.createElement('span');tm.className='tm';tm.innerHTML='<span class="pv"></span><span class="ls"></span>';
+ el.append(art.s,tn,tm);
+ return {el,art,stk,own,tn,pv:tm.firstChild,ls:tm.lastChild,lab:''};
+}
+function updTile(r,a,ownQty){
+ const c=chg(a.ticker),arrow=c>0?'▲':c<0?'▼':'';
+ sleeve(r.art.s,r.art.img,r.art.ini,a);
+ const st=arrow+(Math.abs(c)*100).toFixed(1)+'%';
+ if(r.stk._t!==st){r.stk._t=st;r.stk.innerHTML=`${st}<small>today</small>`}
+ txt(r.own,ownQty?ownQty+' owned':'');if(r.own.hidden!==!ownQty)r.own.hidden=!ownQty;
+ txt(r.tn,a.name);txt(r.pv,gbp(a.price));txt(r.ls,cmp(a.listeners));
+ const lab=`${a.name}, ${gbp(a.price)}, ${c>=0?'up':'down'} ${(Math.abs(c)*100).toFixed(1)} percent today`+(ownQty?`, you own ${ownQty}`:'');
+ if(r.lab!==lab){r.lab=lab;r.el.setAttribute('aria-label',lab)}
+}
 function mkRow(t){
  const el=document.createElement('button');el.type='button';el.className='row';el.dataset.t=t;
- el.innerHTML=`<div><div class="tk">${esc(t)}<span class="own" hidden></span></div><div class="nm"></div></div><svg class="sp" viewBox="0 0 84 34" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><div class="px"><span class="pv"></span><span class="ch"></span></div>`;
- const q=s=>el.querySelector(s);
- return {el,own:q('.own'),nm:q('.nm'),pl:q('polyline'),pv:q('.pv'),ch:q('.ch')};
+ const art=mkArt();
+ const mid=document.createElement('div');mid.innerHTML='<div class="tk"></div><div class="nm"></div>';
+ const sp=document.createElementNS(SVGNS,'svg');sp.setAttribute('class','sp');sp.setAttribute('viewBox','0 0 84 34');sp.setAttribute('preserveAspectRatio','none');sp.setAttribute('aria-hidden','true');
+ sp.innerHTML='<polyline fill="none" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
+ const px=document.createElement('div');px.className='px';px.innerHTML='<span class="pv"></span><span class="ch"></span>';
+ el.append(art.s,mid,sp,px);
+ return {el,art,tk:mid.firstChild,nm:mid.lastChild,pl:sp.firstChild,pv:px.firstChild,ch:px.lastChild};
 }
-function updRow(r,t,own,nm,pv,ch,up){
- if(own!==null){txt(r.own,own);if(r.own.hidden!==!own)r.own.hidden=!own}
+function updRow(r,t,nm,pv,ch,up){
+ const a=BY[t];sleeve(r.art.s,r.art.img,r.art.ini,a);txt(r.tk,a.name);
  txt(r.nm,nm);txt(r.pv,pv);txt(r.ch,ch);cls(r.ch,'ch '+(up?'up':'dn'));
- const tk=series(t);att(r.pl,'points',tk.length<2?'':pts(tk,84,34,2,4));sty(r.pl,'stroke',upc(chg(t)));
+ const tk=series(t);att(r.pl,'points',tk.length<2?'':pts(tk,84,34,3,6));sty(r.pl,'stroke',upc(chg(t)));
 }
 function place(box,els){
  const cur=box.children;let same=cur.length===els.length;
@@ -322,32 +451,23 @@ const index=()=>A.length?1000*A.reduce((m,a)=>m+a.price/a.base,0)/A.length:1000;
 // ---- Views
 function renderTop(){
  const st=status();
- txt($('mkt'),online?st.text:'Offline');
+ txt($('mkt'),online?st.text:'Offline');cls($('mkt'),'status'+(online&&st.open?' open':''));
  $('join').hidden=!!me||!sb;
  if(me){
   const inv=invVal(),w=me.cash+inv,g=w/10000-1;
-  txt($('wlab'),me.name+' · net worth');txt($('worth'),gbp(w));
+  txt($('wlab'),me.name+' · Net worth');txt($('worth'),gbp(w));
   txt($('cash'),gbp0(me.cash));txt($('inv'),gbp0(inv));$('cashrow').hidden=false;
-  const gc=$('gchg');cls(gc,'mini '+(g>=0?'up':'dn'));txt(gc,(g>=0?'Up ':'Down ')+gbp0(Math.abs(w-10000))+' ('+pct(g)+') since you started');
+  const gc=$('gchg');cls(gc,'sub '+(g>=0?'up':'dn'));txt(gc,(g>=0?'Up ':'Down ')+gbp0(Math.abs(w-10000))+' ('+pct(g)+') since you joined');
  }else{
   txt($('wlab'),'Exchange index');txt($('worth'),index().toFixed(2));$('cashrow').hidden=true;
-  const gc=$('gchg');cls(gc,'mini');txt(gc,sb?'Tap Join to trade with £10,000 of pretend money':'');
+  const gc=$('gchg');cls(gc,'sub');txt(gc,sb?'Join to trade with £10,000 of pretend money':'');
  }
  // index chart: daily closes plus today
  const dts=[...new Set(Object.values(days).flatMap(d=>d.map(x=>x.day)))].sort().slice(-30);
  const ix=dts.map(d=>1000*A.reduce((m,a)=>{const r=(days[a.ticker]||[]).find(x=>x.day===d);return m+(r?r.close:a.base)/a.base},0)/(A.length||1));
  ix.push(index());if(ix.length<2)ix.unshift(1000);
  txt($('idxn'),dts.length?`last ${dts.length} days`:'since launch');
- bigchart($('idx'),ix,'#ffffff','rgba(255,255,255,.12)');
-}
-const TP={};
-function tape(){
- const box=$('tape');
- for(const a of A){
-  if(!TP[a.ticker]){const i=document.createElement('i'),s=document.createTextNode(''),b=document.createElement('b');i.append(s,b);box.append(i);TP[a.ticker]={s,b}}
-  const c=chg(a.ticker),r=TP[a.ticker],v=a.ticker+' '+gbp(a.price)+' ';
-  if(r.s.data!==v)r.s.data=v;txt(r.b,(c>=0?'▲':'▼')+' '+(Math.abs(c)*100).toFixed(1)+'%');
- }
+ const ic=upc(ix[ix.length-1]-ix[0]);bigchart($('idx'),ix,ic,`color-mix(in srgb,${ic} 12%,transparent)`);
 }
 const MR={},PR={};
 const NOLIST=emptyP('No artist matches that search.'),LOADING=emptyP('Loading the market…');
@@ -359,8 +479,8 @@ function renderList(){
  L.sort(f);
  if(!L.length)return place($('list'),[NOLIST]);
  for(const a of L){
-  const t=a.ticker,r=MR[t]||(MR[t]=mkRow(t)),h=hold[t],c=chg(t);
-  updRow(r,t,h&&h.qty>0?h.qty+' owned':'',a.name+' · '+cmp(a.listeners)+' listeners',gbp(a.price),pct(c),c>=0);
+  const t=a.ticker,r=MR[t]||(MR[t]=mkTile(t)),h=hold[t];
+  updTile(r,a,h&&h.qty>0?h.qty:0);
   if(r.el.classList.contains('sel')!==(t===sel))r.el.classList.toggle('sel',t===sel);
  }
  place($('list'),L.map(a=>MR[a.ticker].el));
@@ -372,11 +492,11 @@ function renderPort(){
  txt($('pin'),gbp0(c));txt($('pval'),gbp0(v));
  const pe=$('ppl');txt(pe,(pl>=0?'+':'−')+gbp0(Math.abs(pl)));cls(pe,pl>=0?'up':'dn');
  if(!me)return place($('plist'),[emptyP(sb?'Join the game to start building a portfolio.':'The market isn’t connected yet.')]);
- if(!H.length)return place($('plist'),[emptyP('You don’t own any shares yet. Tap an artist in Market to buy some.')]);
+ if(!H.length)return place($('plist'),[emptyP('You don’t own any shares yet. Pick an artist in Market to buy some.')]);
  H.sort((a,b)=>b[1].qty*BY[b[0]].price-a[1].qty*BY[a[0]].price);
  for(const [t,h] of H){
   const r=PR[t]||(PR[t]=mkRow(t)),val=h.qty*BY[t].price,ret=val/h.cost-1;
-  updRow(r,t,null,`${h.qty} shares · avg ${gbp(h.cost/h.qty)}`,gbp0(val),pct(ret),ret>=0);
+  updRow(r,t,`${h.qty} shares · avg ${gbp(h.cost/h.qty)}`,gbp0(val),pct(ret),ret>=0);
  }
  place($('plist'),H.map(([t])=>PR[t].el));
 }
@@ -386,12 +506,12 @@ function renderNews(){
  const k=news.length+'|'+(news[0]&&news[0].id)+'|'+Math.floor(Date.now()/60000);
  if(k===newsKey)return;newsKey=k;
  $('nlist').innerHTML=news.length?news.map(n=>{
-  const a=BY[n.ticker],mv=n.impact?`<span class="${n.impact>0?'up':'dn'}">${n.impact>0?'▲':'▼'} ${(Math.abs(n.impact)*100).toFixed(1)}%</span>`:'<span class="nm">no move</span>';
-  return `<div class="news"><small>${esc(n.ticker)} · ${esc(a?a.name:'')} · ${esc(n.source||'')} · ${ago(n.published_at||n.created_at)}${n.applied_at?'':' · moves at next open'}</small><div><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.headline)}</a> ${mv}</div></div>`;
- }).join(''):'<p class="empty">No headlines yet. The server checks for news every hour.</p>';
+  const a=BY[n.ticker],mv=n.impact?`<span class="mv ${n.impact>0?'up':'dn'}">${n.impact>0?'▲':'▼'} ${(Math.abs(n.impact)*100).toFixed(1)}%${n.applied_at?'':' at next open'}</span>`:'<span class="mv" style="color:var(--mute)">No price move</span>';
+  return `<div class="news"><small>${esc(a?a.name:n.ticker)} · ${esc(n.source||'')} · ${ago(n.published_at||n.created_at)}</small><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.headline)}</a>${mv}</div>`;
+ }).join(''):'<p class="empty" style="padding:16px">No headlines yet. The server checks for news every hour.</p>';
 }
 function renderLead(){
- $('llist').innerHTML=lb.length?lb.map(r=>`<div class="lb${r.me?' me':''}"><span class="r">${r.rank}</span><span class="n">${esc(r.name)}${r.me?' (you)':''}</span><span class="w ${r.worth>=10000?'up':'dn'}">${gbp0(+r.worth)}</span></div>`).join(''):'<p class="empty">No players yet. Be the first.</p>';
+ $('llist').innerHTML=lb.length?lb.map(r=>`<div class="lb${r.me?' me':''}"><span class="r">${r.rank}</span><span class="n">${esc(r.name)}${r.me?' (you)':''}</span><span class="w ${r.worth>=10000?'up':'dn'}">${gbp0(+r.worth)}</span></div>`).join(''):'<p class="empty" style="padding:16px">No players yet. Be the first</p>';
 }
 async function loadLead(){if(!sb)return;const {data}=await sb.rpc('leaderboard');if(data){lb=data;if(view==='lead')renderLead()}}
 
@@ -404,8 +524,8 @@ async function loadMetrics(t){
 function renderSheet(){
  if(!sel||!BY[sel])return;
  const a=BY[sel],c=chg(sel),h=hold[sel]||{qty:0,cost:0},m=metrics[sel]||{};
- txt($('stk'),a.ticker);txt($('sname'),a.name);txt($('sprice'),gbp(a.price));
- const sc=$('schg');cls(sc,'ch '+(c>=0?'up':'dn'));txt(sc,pct(c)+' today');
+ txt($('stk'),a.ticker+' · '+cmp(a.listeners)+' listeners');txt($('sname'),a.name);txt($('sprice'),gbp(a.price));sleeve($('scover'),$('simg'),$('sini'),a);
+ const sc=$('schg');cls(sc,c>=0?'up':'dn');txt(sc,(c>=0?'▲ ':'▼ ')+pct(c)+' today');
  const arr=rng==='t'?series(sel):(days[sel]||[]).map(x=>x.close).concat(a.price);
  const col=upc(c);bigchart($('dch'),arr.length<2?[a.base,a.price]:arr,col,`color-mix(in srgb,${col} 14%,transparent)`);
  const st=[
@@ -437,7 +557,7 @@ function quote(){
 }
 function render(){
  if(WIDE.matches&&!sel&&A.length)pick(A[0].ticker);
- renderTop();tape();
+ renderTop();
  if(view==='market')renderList();else if(view==='port')renderPort();else if(view==='news')renderNews();else renderLead();
  renderSheet();
 }
@@ -453,7 +573,7 @@ function loadCache(){try{const c=JSON.parse(localStorage.getItem(CACHE));if(c&&c
 
 async function loadMarket(){
  const [ar,pp,dp,nw]=await Promise.all([
-  sb.from('artists').select('ticker,name,spotify_id,listeners,base,fair,price,open,prev_close,depth'),
+  sb.from('artists').select('ticker,name,spotify_id,deezer_id,listeners,base,fair,price,open,prev_close,depth'),
   sb.from('price_points').select('ticker,price,ts').gte('ts',londonMidnight()).order('ts').limit(10000),
   sb.from('daily_prices').select('ticker,day,close').order('day',{ascending:false}).limit(28*120),
   sb.from('news').select('id,ticker,headline,url,source,published_at,created_at,impact,applied_at').order('created_at',{ascending:false}).limit(60)]);
@@ -539,7 +659,7 @@ function open(t){pick(t);renderSheet();if(!WIDE.matches)$('close').focus()}
 function shut(){if(WIDE.matches)return;$('sheet').hidden=true;sel=null}
 function layout(){$('sheet').querySelector('.panel').setAttribute('aria-modal',WIDE.matches?'false':'true');if(!WIDE.matches&&layout.m){$('sheet').hidden=true;sel=null}layout.m=WIDE.matches;requestRender()}
 WIDE.addEventListener('change',layout);layout();
-document.body.addEventListener('click',e=>{const r=e.target.closest('.row');if(r&&r.dataset.t)open(r.dataset.t)});
+document.body.addEventListener('click',e=>{const r=e.target.closest('.row,.tile');if(r&&r.dataset.t)open(r.dataset.t)});
 $('close').onclick=shut;
 $('sheet').onclick=e=>{if(e.target.id==='sheet')shut()};
 $('jsheet').onclick=e=>{if(e.target.id==='jsheet')$('jsheet').hidden=true};
@@ -549,16 +669,19 @@ document.addEventListener('keydown',e=>{
  const tg=e.target,typing=tg.matches&&tg.matches('input,textarea');
  if(e.key==='/'&&!typing){e.preventDefault();$('q').focus();return}
  if(typing&&tg.id!=='q')return;
- if((e.key==='ArrowDown'||e.key==='ArrowUp')&&view==='market'){
-  const rows=[...$('list').querySelectorAll('.row')];if(!rows.length)return;e.preventDefault();
-  const i=rows.findIndex(r=>r.dataset.t===sel),j=Math.max(0,Math.min(rows.length-1,i+(e.key==='ArrowDown'?1:-1)));
+ const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[e.key];
+ if(step&&view==='market'&&!(typing&&(step===-1||step===1))){
+  const rows=[...$('list').querySelectorAll('.tile')];if(!rows.length)return;e.preventDefault();
+  const cols=Math.max(1,getComputedStyle($('list')).gridTemplateColumns.split(' ').length);
+  const d=Math.abs(step)===2?Math.sign(step)*cols:step;
+  const i=rows.findIndex(r=>r.dataset.t===sel),j=Math.max(0,Math.min(rows.length-1,(i<0?0:i+d)));
   open(rows[j].dataset.t);rows[j].scrollIntoView({block:'nearest'});return}
  if(typing)return;
  if((e.key==='b'||e.key==='B')&&!$('buy').disabled)$('buy').click();
  if((e.key==='s'||e.key==='S')&&!$('sell').disabled)$('sell').click();
 });
 for(const b of document.querySelectorAll('.tab'))b.onclick=()=>{
- view=b.dataset.v;for(const x of document.querySelectorAll('.tab'))x.setAttribute('aria-selected',x===b);
+ view=b.dataset.v;for(const x of document.querySelectorAll('.tab'))x.setAttribute('aria-selected',x===b);txt($('vtitle'),b.textContent.trim());scrollTo({top:0});
  for(const v of ['market','port','news','lead'])$('v-'+v).hidden=v!==view;
  if(view==='lead')loadLead();render();
 };

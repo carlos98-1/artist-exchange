@@ -1,18 +1,41 @@
 {
   "id": "./",
-  "name": "Artist exchange",
-  "short_name": "Artist exchange",
-  "description": "A pretend stock market where you trade shares in music artists with £10,000 of fake cash.",
+  "name": "Artist Marketplace",
+  "short_name": "Marketplace",
+  "description": "A pretend stock market where you trade shares in music artists with £10,000 of pretend money.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#1f3cff",
-  "theme_color": "#1f3cff",
-  "categories": ["games", "music"],
+  "background_color": "#141415",
+  "theme_color": "#141415",
+  "categories": [
+    "games",
+    "music"
+  ],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }
