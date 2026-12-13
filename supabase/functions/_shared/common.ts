@@ -52,3 +52,15 @@ export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.mi
 
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body, null, 2), { status, headers: { "Content-Type": "application/json" } });
+
+// Wraps a function so any crash comes back as a readable JSON error (pg_net keeps the
+// response, so failed scheduled runs can be inspected in net._http_response).
+export const safely = (fn: (req: Request) => Promise<Response>) => async (req: Request) => {
+  try {
+    return await fn(req);
+  } catch (e) {
+    console.error(e);
+    const err = e instanceof Error ? `${e.name}: ${e.message}` : JSON.stringify(e);
+    return json({ error: err }, 500);
+  }
+};

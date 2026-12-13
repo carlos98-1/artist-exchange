@@ -6,12 +6,12 @@
 // then Google News for artists GDELT found nothing on this run.
 // Rating: Gemini (GEMINI_API_KEY, free tier) judges whether each headline is really about
 // the musician and how good or bad it is for them; keyword rules take over if Gemini fails.
-import { artists, authorised, db, json } from "../_shared/common.ts";
+import { artists, authorised, db, json, safely } from "../_shared/common.ts";
 import { gdelt, gemini, googleNews, instagramPosts, type Item, keywords, PER_ARTIST, type Rating, WINDOW_H } from "../_shared/sources.ts";
 
 // ---------- main ----------
 
-Deno.serve(async (req) => {
+Deno.serve(safely(async (req) => {
   if (!(await authorised(req))) return json({ error: "Not allowed" }, 401);
   const list = await artists();
   const byTicker = new Map(list.map((a) => [a.ticker, a]));
@@ -105,4 +105,4 @@ Deno.serve(async (req) => {
     ),
     errors,
   });
-});
+}));

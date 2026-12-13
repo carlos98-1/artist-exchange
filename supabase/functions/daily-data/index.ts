@@ -11,10 +11,10 @@
 // Each source that has numbers for both today and an earlier day gives a signal; the
 // signals are blended with fixed weights, so if one source is missing or fails the
 // others still move the price.
-import { artists, authorised, db, json, londonDate } from "../_shared/common.ts";
+import { artists, authorised, db, json, londonDate, safely } from "../_shared/common.ts";
 import { dataReturn, deezerFans, instagramProfile, kworbListeners, lastfm, type Row, youtubeStats } from "../_shared/sources.ts";
 
-Deno.serve(async (req) => {
+Deno.serve(safely(async (req) => {
   if (!(await authorised(req))) return json({ error: "Not allowed" }, 401);
 
   const day = londonDate();
@@ -110,4 +110,4 @@ Deno.serve(async (req) => {
   }
 
   return json({ day, errors, results });
-});
+}));
