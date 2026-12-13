@@ -7,7 +7,7 @@
 // Rating: Gemini (GEMINI_API_KEY, free tier) judges whether each headline is really about
 // the musician and how good or bad it is for them; keyword rules take over if Gemini fails.
 import { artists, authorised, db, json } from "../_shared/common.ts";
-import { gdelt, gemini, googleNews, type Item, keywords, PER_ARTIST, type Rating, WINDOW_H } from "../_shared/sources.ts";
+import { gdelt, gemini, googleNews, instagramPosts, type Item, keywords, PER_ARTIST, type Rating, WINDOW_H } from "../_shared/sources.ts";
 
 // ---------- main ----------
 
@@ -31,6 +31,19 @@ Deno.serve(async (req) => {
       errors.push(`google ${a.ticker}: ${e}`);
     }
     await new Promise((r) => setTimeout(r, 400));
+  }
+
+  // Instagram music news pages (skipped until the Meta token is set)
+  if (Deno.env.get("META_ACCESS_TOKEN") && Deno.env.get("IG_USER_ID")) {
+    const { data: pages } = await db.from("social_sources").select("username").eq("platform", "instagram").eq("enabled", true);
+    const ig = await instagramPosts((pages ?? []).map((p) => p.username), list);
+    found.push(...ig.items);
+    const now = new Date().toISOString();
+    for (const u of ig.ok) await db.from("social_sources").update({ last_ok: now, last_error: null }).eq("username", u);
+    for (const f of ig.failed) {
+      await db.from("social_sources").update({ last_error: f.error }).eq("username", f.page);
+      errors.push(f.error);
+    }
   }
 
   // keep new, recent headlines only
@@ -67,14 +80,16 @@ Deno.serve(async (req) => {
   for (const [ticker, items] of Map.groupBy(fresh, (i) => i.ticker)) {
     const a = byTicker.get(ticker)!;
     const rated = items.map((i) => ({ i, r: rating.get(i.id) ?? { id: i.id, relevant: false, score: 0 } }));
-    const total = rated.reduce((m, x) => m + (x.r.relevant ? x.r.score : 0), 0);
+    // Instagram posts count half as much as news headlines, so one viral post can't dominate.
+    const weight = (i: Item) => (i.feed === "instagram" ? 0.5 : 1);
+    const total = rated.reduce((m, x) => m + (x.r.relevant ? x.r.score * weight(x.i) : 0), 0);
     const size = Math.min(3, Math.pow(1e7 / a.listeners, 0.2) + 0.4);
     const move = 0.03 * size * Math.tanh(total / 2); // ±3% for a big artist, up to ±9% for the smallest
     for (const { i, r } of rated) {
       rows.push({
         ticker, headline: i.headline.slice(0, 400), url: i.url, source: i.source, feed: i.feed, published_at: i.published_at,
         relevant: r.relevant, score: r.score, rated_by: ratedBy,
-        impact: total && r.relevant ? +(move * r.score / total).toFixed(6) : 0,
+        impact: total && r.relevant ? +(move * r.score * weight(i) / total).toFixed(6) : 0,
       });
     }
   }

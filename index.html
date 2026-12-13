@@ -125,7 +125,7 @@ footer button{border:1px solid var(--line);background:none;border-radius:99px;pa
   <div id="plist"></div>
  </section>
  <section id="v-news" hidden>
-  <p class="note">Real headlines about each artist, found every hour and rated by AI. Good news pushes the price up, bad news pulls it down. News that arrives while the market is closed moves prices at the next open.</p>
+  <p class="note">Real headlines about each artist, plus posts from Instagram music news pages, found every hour and rated by AI. Good news pushes the price up, bad news pulls it down; Instagram posts count half as much as news. News that arrives while the market is closed moves prices at the next open.</p>
   <div id="nlist"></div>
  </section>
  <section id="v-lead" hidden>
@@ -135,7 +135,7 @@ footer button{border:1px solid var(--line);background:none;border-radius:99px;pa
 </main>
 
 <footer class="wrap">
- <p>One shared market for every player, open Monday to Friday, 08:00 to 16:30 UK time. Prices move for three real reasons only: players buying and selling, artists' real listening numbers each morning (Spotify monthly listeners from kworb.net for the biggest artists, Deezer fans and Last.fm plays for everyone), and real news headlines. Starting prices are √(Spotify monthly listeners, 12–13 December 2026) ÷ 20. Aluté isn't listed because no Spotify numbers could be found.</p>
+ <p>One shared market for every player, open Monday to Friday, 08:00 to 16:30 UK time. Prices move for three real reasons only: players buying and selling, artists' real numbers each morning (Spotify monthly listeners from kworb.net for the biggest artists, Deezer fans, Last.fm plays, YouTube views and subscribers, and Instagram followers), and real news headlines and Instagram music news posts. Starting prices are √(Spotify monthly listeners, 12–13 December 2026) ÷ 20. Aluté isn't listed because no Spotify numbers could be found.</p>
  <p>Bigger artists need bigger trades to move. Each morning prices also drift a little back towards the value the real data supports, so nobody can pump a price forever. It's a game: no real money is involved.</p>
  <p>Your account lives on this device. If you clear your browser data or change phones, you'll start again as a new player.</p>
  <div class="row2"><button type="button" id="install" hidden>Install app</button><button type="button" id="rename" hidden>Change username</button></div>
@@ -366,7 +366,7 @@ async function loadLead(){if(!sb)return;const {data}=await sb.rpc('leaderboard')
 let metrics={};
 async function loadMetrics(t){
  if(!sb||metrics[t])return;
- const {data}=await sb.from('artist_metrics').select('day,spotify_listeners,deezer_fans,lastfm_plays,data_return').eq('ticker',t).order('day',{ascending:false}).limit(1);
+ const {data}=await sb.from('artist_metrics').select('day,spotify_listeners,deezer_fans,lastfm_plays,youtube_views,instagram_followers,data_return').eq('ticker',t).order('day',{ascending:false}).limit(1);
  metrics[t]=data&&data[0]||{};renderSheet();
 }
 function renderSheet(){
@@ -380,6 +380,8 @@ function renderSheet(){
   ['Spotify listeners',m.spotify_listeners?cmp(m.spotify_listeners):cmp(a.listeners)+(a.spotify_id?'':' (Dec)')],
   ['Deezer fans',m.deezer_fans!=null?cmp(m.deezer_fans):'Waiting for data'],
   ['Last.fm plays',m.lastfm_plays?cmp(m.lastfm_plays):'Waiting for data'],
+  ['YouTube views',m.youtube_views?cmp(m.youtube_views):'Not tracked yet'],
+  ['Instagram followers',m.instagram_followers?cmp(m.instagram_followers):'Not tracked yet'],
   ['Data move at last open',m.data_return!=null&&m.day?pct(Math.exp(+m.data_return)-1):'None yet'],
   ['Value from real data',gbp(a.fair)],
   ['You own',h.qty?`${h.qty} · ${gbp0(h.qty*a.price)}`:'None']];

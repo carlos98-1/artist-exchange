@@ -5,12 +5,14 @@
 //   Spotify monthly listeners  kworb.net/spotify/listeners.html (top 2,500 artists only)
 //   Deezer fans                api.deezer.com/artist/{id}
 //   Last.fm listeners, plays   ws.audioscrobbler.com (needs LASTFM_API_KEY)
+//   YouTube views, subscribers youtube/v3/channels (needs YOUTUBE_API_KEY)
+//   Instagram followers        Graph API Business Discovery (needs META_ACCESS_TOKEN, IG_USER_ID)
 //
 // Each source that has numbers for both today and an earlier day gives a signal; the
 // signals are blended with fixed weights, so if one source is missing or fails the
 // others still move the price.
 import { artists, authorised, db, json, londonDate } from "../_shared/common.ts";
-import { dataReturn, deezerFans, kworbListeners, lastfm, type Row } from "../_shared/sources.ts";
+import { dataReturn, deezerFans, instagramProfile, kworbListeners, lastfm, type Row, youtubeStats } from "../_shared/sources.ts";
 
 Deno.serve(async (req) => {
   if (!(await authorised(req))) return json({ error: "Not allowed" }, 401);
@@ -28,6 +30,20 @@ Deno.serve(async (req) => {
     errors.push(`kworb: ${e}`);
   }
 
+  const ytKey = Deno.env.get("YOUTUBE_API_KEY");
+  let youtube = new Map<string, { views: number; subs: number | null }>();
+  const ytIds = list.map((a) => a.youtube_channel_id).filter((x): x is string => !!x);
+  if (!ytKey) errors.push("YOUTUBE_API_KEY is not set: skipping YouTube");
+  else if (ytIds.length) {
+    try {
+      youtube = await youtubeStats(ytIds, ytKey);
+    } catch (e) {
+      errors.push(`youtube: ${e}`);
+    }
+  }
+  const igOn = !!(Deno.env.get("META_ACCESS_TOKEN") && Deno.env.get("IG_USER_ID"));
+  if (!igOn) errors.push("META_ACCESS_TOKEN or IG_USER_ID is not set: skipping Instagram");
+
   const results = [];
   for (const a of list) {
     const row: Row = {
@@ -37,7 +53,17 @@ Deno.serve(async (req) => {
       deezer_fans: null,
       lastfm_listeners: null,
       lastfm_plays: null,
+      youtube_views: a.youtube_channel_id ? youtube.get(a.youtube_channel_id)?.views ?? null : null,
+      youtube_subs: a.youtube_channel_id ? youtube.get(a.youtube_channel_id)?.subs ?? null : null,
+      instagram_followers: null,
     };
+    if (igOn && a.instagram_username) {
+      try {
+        row.instagram_followers = (await instagramProfile(a.instagram_username)).followers_count;
+      } catch (e) {
+        errors.push(`${e}`);
+      }
+    }
     if (a.deezer_id) {
       try {
         row.deezer_fans = await deezerFans(a.deezer_id);
@@ -59,7 +85,7 @@ Deno.serve(async (req) => {
 
     const { data: hist } = await db
       .from("artist_metrics")
-      .select("ticker,day,spotify_listeners,deezer_fans,lastfm_listeners,lastfm_plays,applied_at")
+      .select("ticker,day,spotify_listeners,deezer_fans,lastfm_listeners,lastfm_plays,youtube_views,youtube_subs,instagram_followers,applied_at")
       .eq("ticker", a.ticker)
       .lte("day", day)
       .order("day", { ascending: false })

@@ -15,6 +15,8 @@ export type Artist = {
   lastfm_name: string | null;
   news_query: string;
   gdelt_phrase: string | null;
+  youtube_channel_id: string | null;
+  instagram_username: string | null;
   listeners: number;
 };
 
@@ -29,7 +31,7 @@ export async function authorised(req: Request): Promise<boolean> {
 export async function artists(): Promise<Artist[]> {
   const { data, error } = await db
     .from("artists")
-    .select("ticker,name,deezer_id,spotify_id,lastfm_name,news_query,gdelt_phrase,listeners")
+    .select("ticker,name,deezer_id,spotify_id,lastfm_name,news_query,gdelt_phrase,youtube_channel_id,instagram_username,listeners")
     .order("ticker");
   if (error) throw error;
   return data as Artist[];
