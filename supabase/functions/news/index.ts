@@ -27,7 +27,8 @@ Deno.serve(safely(async (req) => {
   // Google News for artists GDELT had nothing on: four at a time, and no new requests after
   // 90 seconds, so the whole run stays well inside the 150-second limit on Edge Functions.
   const covered = new Set(found.map((i) => i.ticker));
-  const queue = list.filter((x) => !covered.has(x.ticker));
+  // Shuffled, so if the time budget runs out it's different artists that wait for the next hour.
+  const queue = list.filter((x) => !covered.has(x.ticker)).sort(() => Math.random() - 0.5);
   const stopAt = started + 90_000;
   const worker = async () => {
     for (let a = queue.shift(); a; a = queue.shift()) {

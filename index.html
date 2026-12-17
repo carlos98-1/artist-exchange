@@ -287,7 +287,7 @@ kbd{font:500 12px/1 var(--sys);border-radius:4px;padding:2px 6px;background:var(
 
   <details class="about">
    <summary>How prices move</summary>
-   <p>One shared market for every player, open Monday to Friday, 08:00 to 16:30 UK time. Prices move for three real reasons only: players buying and selling, artists' real numbers each morning (Spotify monthly listeners from kworb.net for the biggest artists, Deezer fans, Last.fm plays, YouTube views and subscribers, and Instagram followers), and real news headlines and Instagram music news posts. Starting prices are √(Spotify monthly listeners, 12–13 December 2026) ÷ 20. Aluté isn't listed because no Spotify numbers could be found.</p>
+   <p>One shared market for every player, open Monday to Friday, 08:00 to 16:30 UK time. Prices move for three real reasons only: players buying and selling, artists' real numbers each morning (Spotify monthly listeners from kworb.net for the biggest artists, Deezer fans, Last.fm plays, YouTube views and subscribers, and Instagram followers), and real news headlines and Instagram music news posts. Starting prices are √(Spotify monthly listeners on the day an artist was listed) ÷ 20: 12–13 December 2026 for the first 28 artists, 17 December for the 22 added later. Aluté isn't listed because no Spotify numbers could be found.</p>
    <p>Bigger artists need bigger trades to move. Each morning prices also drift a little back towards the value the real data supports, so nobody can pump a price forever. It's a game, and no real money is involved.</p>
    <p>Your account lives on this device. If you clear your browser data or change devices, you'll start again as a new player. Artist photos come from Deezer.</p>
    <div class="acts2"><button type="button" class="btn sec" id="rename" hidden>Change Username</button></div>
@@ -610,7 +610,7 @@ async function loadMarket(){
  const [ar,pp,dp,nw]=await Promise.all([
   sb.from('artists').select('ticker,name,spotify_id,deezer_id,listeners,base,fair,price,open,prev_close,depth'),
   sb.from('price_points').select('ticker,price,ts').gte('ts',londonMidnight()).order('ts').limit(10000),
-  sb.from('daily_prices').select('ticker,day,close').order('day',{ascending:false}).limit(28*120),
+  sb.from('daily_prices').select('ticker,day,close').order('day',{ascending:false}).limit(60*120),
   sb.from('news').select('id,ticker,headline,url,source,published_at,created_at,impact,applied_at').order('created_at',{ascending:false}).limit(60)]);
  if(ar.error)throw ar.error;
  setArtists(ar.data);

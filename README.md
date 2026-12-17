@@ -1,7 +1,7 @@
 # Artist Marketplace
 
 A shared fantasy stock market for music artists. Every player starts with £10,000 of pretend money and
-trades shares in 28 artists. There's one market for everyone, open Monday to Friday, 08:00 to 16:30 UK time.
+trades shares in 50 artists. There's one market for everyone, open Monday to Friday, 08:00 to 16:30 UK time.
 
 Prices move for three real reasons only:
 
@@ -38,7 +38,7 @@ Prices move for three real reasons only:
    `social_sources` table) that name an artist are rated the same way and count half as much as headlines.
 
 Each morning prices also drift 15% of the way back towards the value the real data supports, so
-players can't hold a price up forever. Starting prices are √(Spotify monthly listeners on 12–13 December 2026) ÷ 20.
+players can't hold a price up forever. Starting prices are √(Spotify monthly listeners on the day an artist was listed) ÷ 20.
 
 ## How it's built
 
@@ -48,7 +48,8 @@ players can't hold a price up forever. Starting prices are √(Spotify monthly l
 | `sw.js`, `manifest.webmanifest`, `icons/`, `fonts/` | Installable app (PWA), opens offline with the last prices seen |
 | `vendor/supabase-2.120.0.js` | Supabase JS client (MIT), bundled so the app needs no CDN |
 | `supabase/migrations/0001_market.sql` | Tables, row level security, trading hours, `trade`, `join_game`, `leaderboard`, daily open and close |
-| `supabase/migrations/0002_seed.sql` | The 28 artists and their IDs on each data source |
+| `supabase/migrations/0002_seed.sql` | The first 28 artists and their IDs on each data source |
+| `supabase/migrations/0006_more_artists.sql` | 22 more artists, added 17 December 2026 |
 | `supabase/migrations/0003_schedule.sql` | pg_cron jobs: market tick every minute, data at 06:05 UTC, news at 10 past each hour |
 | `supabase/migrations/0004_social.sql` | YouTube and Instagram columns, and the `social_sources` list of Instagram news pages |
 | `supabase/functions/daily-data` | Collects listening data and works out each artist's move for the next open |
@@ -83,7 +84,7 @@ Everything runs on free tiers.
 - No TikTok: TikTok has no official way to get sound-usage counts, and scraping breaks its terms.
 - Instagram can only be read for Business and Creator accounts, so some artists have no follower data,
   and news pages must be professional accounts too.
-- kworb only lists the top 2,500 Spotify artists, so 8 of the 28 get Spotify listener updates.
+- kworb only lists the top 2,500 Spotify artists, so 23 of the 50 get Spotify listener updates.
   The rest rely on Deezer and Last.fm.
 - Small underground acts often have no news coverage, so they mostly move on trades and listening data.
 - Google News is only a fallback, and its feed's terms describe personal use.
